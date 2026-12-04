@@ -28,7 +28,8 @@ license:
   - Apache-2.0
   - GPL-2.0
 
-# A string default can reference other variables using {{ }} expressions
+# A string default can reference other variables using {{ }} expressions.
+# It follows the final value of what it references: from --arg, --values or an earlier answer.
 dockerImage: "{{ hostname }}.azurecr.io/{{ .projectName }}"
 
 # Computed values — derived after prompting, not shown to the user

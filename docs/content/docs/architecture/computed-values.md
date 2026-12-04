@@ -62,13 +62,13 @@ Rules:
 
 ## Difference from Referenced Defaults
 
-|                                      | Referenced default                           | Computed value                 |
-|--------------------------------------|----------------------------------------------|--------------------------------|
-| Defined as                           | String with `{{` in the user input section   | Key under `computed:`          |
-| User prompted?                       | Yes — shown with computed result as pre-fill | **No**                         |
-| User can override?                   | Yes                                          | **No**                         |
-| Resolved when?                       | Before prompting (pre-fill calculation)      | After all inputs are finalised |
-| Can reference other computed values? | No                                           | Yes (topological sort)         |
+|                                      | Referenced default                            | Computed value                 |
+|--------------------------------------|-----------------------------------------------|--------------------------------|
+| Defined as                           | String with `{{` in the user input section    | Key under `computed:`          |
+| User prompted?                       | Yes — shown with computed result as pre-fill  | **No**                         |
+| User can override?                   | Yes                                           | **No**                         |
+| Resolved when?                       | Again after each input it references is final | After all inputs are finalised |
+| Can reference other computed values? | No                                            | Yes (topological sort)         |
 
 ---
 
@@ -80,13 +80,19 @@ flowchart TD
     B --> C["resolve referenced defaults\n(topological sort on template expressions in string defaults)"]
     C --> D[merge --values file overrides]
     D --> E[merge --arg flag overrides]
-    E --> F["iterative prompting via huh\n(unreferenced variables skipped entirely)"]
-    F --> G["resolve computed: values post-prompt\n(topological sort; each result merged before next)"]
+    E --> F["iterative prompting via huh\n(unreferenced variables skipped entirely;\nreferenced defaults rendered again before each pass)"]
+    F --> F2["render referenced defaults not given again\nagainst the final inputs"]
+    F2 --> G["resolve computed: values post-prompt\n(topological sort; each result merged before next)"]
     G --> H["full context ready: user inputs + computed values"]
     H --> I["hooks.Run(pre-use)"]
     I --> J["Execute — render template files"]
     J --> K["hooks.Run(post-use)"]
 ```
+
+Step F2 is what makes a referenced default follow its inputs: `Template.Defaults` keeps each
+expression as written, and `ReferencedDefaults.Resolve` renders every one the user did not give
+(by `--values`, `--arg` or an answer) against the final context, in dependency order. A given value
+always wins, and the defaults referencing it are rendered from it.
 
 Step G is important: a computed value that references another computed value sees the
 already-resolved result, not the raw template string.

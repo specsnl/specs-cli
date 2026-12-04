@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -109,6 +110,8 @@ func (a *App) executeTemplate(templateRoot, targetDir string, opts executeOpts) 
 	}
 
 	ctx := maps.Clone(tmpl.Context)
+	// provided marks the keys the user gave a value for: by --values, --arg or a prompt
+	// answer. Referenced defaults are rendered again from these, never over them.
 	provided := make(map[string]bool)
 	// finalSource tracks the winning source for each context key, overwritten as values flow
 	// through values_file → arg_flag → prompt → default. Logged in a single batch before
@@ -153,7 +156,7 @@ func (a *App) executeTemplate(templateRoot, targetDir string, opts executeOpts) 
 	}
 
 	if !opts.useDefaults {
-		if err := promptContext(a.prompter(), ctx, tmpl.Context, tmpl.Conditionals, tmpl.Referenced, provided, finalSource); err != nil {
+		if err := promptContext(a.prompter(), ctx, tmpl.Context, tmpl.Conditionals, tmpl.Referenced, tmpl.Defaults, provided, finalSource); err != nil {
 			return err
 		}
 	} else {
@@ -164,6 +167,10 @@ func (a *App) executeTemplate(templateRoot, targetDir string, opts executeOpts) 
 				finalSource[k] = "default"
 			}
 		}
+	}
+
+	if err := tmpl.Defaults.Resolve(ctx, provided); err != nil {
+		return err
 	}
 
 	for _, k := range sortedKeys(finalSource) {
@@ -325,6 +332,9 @@ type prompter struct {
 	// says why, for the error.
 	allowed bool
 	refusal string
+	// answer, when set, fills in the fields of a prompt pass instead of drawing
+	// them: tests answer the questions without a terminal.
+	answer func(fields []huh.Field) error
 }
 
 func (a *App) prompter() prompter {
@@ -346,6 +356,15 @@ func (p prompter) run(form *huh.Form) error {
 	return form.WithInput(p.stdin).WithOutput(p.stderr).Run()
 }
 
+// ask draws the fields of a prompt pass and waits for the answers.
+func (p prompter) ask(fields []huh.Field) error {
+	if p.answer != nil {
+		return p.answer(fields)
+	}
+
+	return p.run(newPromptForm(fields))
+}
+
 // cannotPrompt reports that keys could not be asked for, naming them and how to
 // supply them instead. This is what turns a silent hang in CI into an immediate
 // failure whose log says what to do.
@@ -354,76 +373,80 @@ func (p prompter) cannotPrompt(keys []string) error {
 		specs.ErrCannotPrompt, p.refusal, strings.Join(keys, ", "))
 }
 
-// promptContext prompts the user for schema variables not already in provided.
+// promptContext prompts the user for schema variables not already in provided,
+// and adds every key it prompts for to provided.
 //
 // Only variables present in referenced are considered — schema variables not
 // referenced anywhere in the template files or computed expressions are skipped.
 //
-// Pass 1 prompts always-needed variables (those absent from conditionals).
-// Pass 2+ iterates in dependency order: each round finds conditional variables
-// whose gate variables are all resolved, evaluates their condition against the
-// now-final ctx, and prompts those that are needed. This correctly handles
-// nested eq/ne gates where the gate variable is itself conditional.
+// Variables are prompted in rounds, one dependency layer at a time. A variable
+// is ready once the gate variables of its condition and the variables its
+// referenced default uses are final. Before each round the referenced defaults
+// are rendered again from the answers so far, so a pre-fill follows them; then
+// the conditions of the ready variables are evaluated against ctx and the
+// needed ones are prompted. This correctly handles nested eq/ne gates where the
+// gate variable is itself conditional, and chains of referenced defaults.
 func promptContext(
 	p prompter,
 	ctx map[string]any,
 	schema map[string]any,
 	conds pkgtemplate.Conditionals,
 	referenced map[string]bool,
+	defaults *pkgtemplate.ReferencedDefaults,
 	provided map[string]bool,
 	finalSource map[string]string,
 ) error {
-	schemaKeys := make(map[string]bool, len(schema))
+	remaining := make(map[string]bool) // keys to prompt for that are not yet resolved
+
 	for k := range schema {
-		schemaKeys[k] = true
-	}
-
-	var alwaysKeys []string
-
-	remaining := make(map[string]bool) // conditional keys not yet resolved
-
-	for _, k := range sortedKeys(schema) {
-		if !referenced[k] {
-			continue // never used in templates or computed expressions
-		}
-
-		if _, conditional := conds[k]; conditional {
+		if referenced[k] && !provided[k] {
 			remaining[k] = true
-		} else {
-			alwaysKeys = append(alwaysKeys, k)
 		}
 	}
 
-	// Pass 1: always-needed variables.
-	if err := runPromptPass(p, ctx, schema, alwaysKeys, provided, finalSource); err != nil {
-		return err
+	// final reports whether k's value can no longer change: it was given, or it
+	// will never be prompted and every value its default references is final.
+	var final func(k string) bool
+
+	final = func(k string) bool {
+		if provided[k] {
+			return true
+		}
+
+		if _, inSchema := schema[k]; !inSchema {
+			return true
+		}
+
+		if remaining[k] {
+			return false
+		}
+
+		for _, dep := range defaults.Deps(k) {
+			if !final(dep) {
+				return false
+			}
+		}
+
+		return true
 	}
 
-	// resolved tracks which schema keys have a final value in ctx.
-	resolved := make(map[string]bool, len(alwaysKeys)+len(provided))
-	for _, k := range alwaysKeys {
-		resolved[k] = true
-	}
-
-	for k := range provided {
-		resolved[k] = true
-	}
-
-	// Iterative conditional passes: each round handles one dependency layer.
 	for len(remaining) > 0 {
 		var ready []string
 
 		for k := range remaining {
-			allResolved := true
+			var deps []string
 
-			for _, gk := range conds[k].Keys() {
-				if schemaKeys[gk] && !resolved[gk] {
-					allResolved = false
-					break
-				}
+			// Without a terminal nothing is asked, so no pre-fill needs to wait:
+			// the refusal then names every missing key at once.
+			if p.canPrompt() {
+				deps = defaults.Deps(k)
 			}
 
-			if allResolved {
+			if cond, conditional := conds[k]; conditional {
+				deps = append(slices.Clone(deps), cond.Keys()...)
+			}
+
+			if !slices.ContainsFunc(deps, func(dep string) bool { return !final(dep) }) {
 				ready = append(ready, k)
 			}
 		}
@@ -434,10 +457,14 @@ func promptContext(
 
 		sort.Strings(ready)
 
+		if err := defaults.Resolve(ctx, provided); err != nil {
+			return err
+		}
+
 		var toPrompt []string
 
 		for _, k := range ready {
-			if conds[k].Eval(ctx) {
+			if cond, conditional := conds[k]; !conditional || cond.Eval(ctx) {
 				toPrompt = append(toPrompt, k)
 			}
 		}
@@ -447,9 +474,11 @@ func promptContext(
 		}
 
 		for _, k := range ready {
-			resolved[k] = true
-
 			delete(remaining, k)
+		}
+
+		for _, k := range toPrompt {
+			provided[k] = true
 		}
 	}
 
@@ -499,9 +528,10 @@ func runPromptPass(
 			*ptr = current
 			stringResults[key] = ptr
 			fields = append(fields, huh.NewInput().
+				Key(key).
 				Title(key).
 				Value(ptr).
-				Description("default: "+v),
+				Description("default: "+current),
 			)
 
 		case bool:
@@ -514,6 +544,7 @@ func runPromptPass(
 			*ptr = current
 			boolResults[key] = ptr
 			fields = append(fields, huh.NewConfirm().
+				Key(key).
 				Title(key).
 				Value(ptr),
 			)
@@ -533,6 +564,7 @@ func runPromptPass(
 			*ptr = selected
 			stringResults[key] = ptr
 			fields = append(fields, huh.NewSelect[string]().
+				Key(key).
 				Title(key).
 				Options(huh.NewOptions(opts...)...).
 				Value(ptr),
@@ -552,7 +584,7 @@ func runPromptPass(
 		return p.cannotPrompt(asked)
 	}
 
-	if err := p.run(newPromptForm(fields)); err != nil {
+	if err := p.ask(fields); err != nil {
 		return err
 	}
 

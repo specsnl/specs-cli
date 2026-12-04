@@ -488,12 +488,23 @@ the filesystem beyond their own template directory.
 ## Iterative Conditional Prompting
 
 Before prompting, specs analyses the template file tree's AST to determine which variables
-are guarded behind conditions (see `internal/template/analysis.go`). Prompting is iterative:
+are guarded behind conditions (see `internal/template/analysis.go`). Prompting is iterative, one
+dependency layer per pass:
 
-1. **Pass 1** — unconditional variables (always needed, regardless of any condition)
-2. **Pass 2+** — each round finds conditional variables whose guard variables are all resolved,
-   evaluates the condition against the current context, and prompts those that are needed.
-   This repeats until no more conditional variables can be resolved.
+1. Each round finds the variables that are **ready**: the guard variables of their condition and
+   the variables their referenced default uses are all final — given by `--values` or `--arg`,
+   answered in an earlier pass, or never prompted and derived only from final values.
+2. The referenced defaults that were not given are rendered again against the current context
+   (`ReferencedDefaults.Resolve`), so a pre-fill follows the answers so far.
+3. The conditions of the ready variables are evaluated against the context, and the ones that are
+   needed (and every unconditional one) are prompted together.
+
+This repeats until no more variables can be resolved. A variable whose default is
+`"The {{ .Name }} package."` is therefore asked in a pass after `Name`, pre-filled from the answer.
+Only the pre-fill follows: what the user types into the field is kept. After the last pass, the
+referenced defaults that were not given are rendered once more, so one that is never prompted
+follows the final values as well. With `--use-defaults` this happens straight after the selects
+take their first option.
 
 Variables that appear nowhere in the template files or computed expressions are skipped
 entirely — they are never prompted regardless of their presence in `project.yml`.
@@ -521,7 +532,8 @@ prevented is a read with nobody to answer it: a job with a terminal on stderr an
 must still refuse.
 
 A pass that has fields to draw and no way to draw them returns `specs.ErrCannotPrompt`, naming
-every key it would have asked for and how to supply them. That turns a silent hang — a CI job
+every key it would have asked for and how to supply them. Without a terminal a referenced default
+does not wait for the variables it uses — no pre-fill is drawn — so the first pass names them all. That turns a silent hang — a CI job
 blocking until the runner's timeout kills it, with nothing in the log explaining why — into an
 immediate, actionable failure.
 
