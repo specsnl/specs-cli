@@ -98,6 +98,7 @@ func (e *PathError) Unwrap() error { return specs.ErrPathOutside }
 type Template struct {
 	Root         string              // path to the template root (contains project.yaml + template/)
 	Context      map[string]any      // user input map with referenced defaults resolved
+	Defaults     *ReferencedDefaults // referenced defaults as written; render them again via Resolve once the values they reference are final
 	ComputedDefs map[string]string   // raw computed definitions; caller must apply via ApplyComputed before Execute
 	Conditionals Conditionals        // varName → Cond; absent means always prompt
 	Referenced   map[string]bool     // schema variables referenced in template files or computed expressions
@@ -146,7 +147,7 @@ func Get(templateRoot string, cfg Config) (*Template, error) {
 		return nil, err
 	}
 
-	userCtx, computedDefs, err := LoadUserContext(templateRoot, funcMap, delims)
+	userCtx, defaults, computedDefs, err := LoadUserContext(templateRoot, funcMap, delims)
 	if err != nil {
 		return nil, err
 	}
@@ -187,6 +188,7 @@ func Get(templateRoot string, cfg Config) (*Template, error) {
 	return &Template{
 		Root:         templateRoot,
 		Context:      userCtx,
+		Defaults:     defaults,
 		ComputedDefs: computedDefs,
 		Conditionals: conds,
 		Referenced:   referenced,

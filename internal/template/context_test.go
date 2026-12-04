@@ -38,7 +38,7 @@ func TestLoadUserContext_String(t *testing.T) {
 	dir := t.TempDir()
 	writeProjectYAML(t, dir, "Name: my-project\n")
 
-	ctx, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
+	ctx, _, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -52,7 +52,7 @@ func TestLoadUserContext_Bool(t *testing.T) {
 	dir := t.TempDir()
 	writeProjectYAML(t, dir, "UseSonar: false\n")
 
-	ctx, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
+	ctx, _, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -70,7 +70,7 @@ License:
   - GPL
 `)
 
-	ctx, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
+	ctx, _, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -89,7 +89,7 @@ func TestLoadUserContext_JSONFallback(t *testing.T) {
 	dir := t.TempDir()
 	writeProjectJSON(t, dir, `{"Name": "from-json"}`)
 
-	ctx, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
+	ctx, _, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -106,7 +106,7 @@ Name: My App
 Slug: "{{toKebabCase .Name}}"
 `)
 
-	ctx, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
+	ctx, _, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -123,7 +123,7 @@ A: "{{.B}}"
 B: "{{.A}}"
 `)
 
-	_, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
+	_, _, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
 	if err == nil {
 		t.Fatal("expected error for cyclic reference, got nil")
 	}
@@ -138,7 +138,7 @@ hooks:
     - echo hi
 `)
 
-	ctx, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
+	ctx, _, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -156,7 +156,7 @@ computed:
   Env: prod
 `)
 
-	ctx, computedDefs, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
+	ctx, _, computedDefs, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -183,7 +183,7 @@ computed:
   Name: bar
 `)
 
-	_, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
+	_, _, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
 	if err == nil {
 		t.Fatal("expected error for computed key conflict, got nil")
 	}
@@ -196,7 +196,7 @@ computed:
   Env: "{{toUpper .Name}}"
 `)
 
-	ctx, defs, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
+	ctx, _, defs, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
 	if err != nil {
 		t.Fatalf("LoadUserContext: %v", err)
 	}
@@ -223,7 +223,7 @@ computed:
   DbName: "{{.Slug}}_production"
 `)
 
-	ctx, defs, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
+	ctx, _, defs, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
 	if err != nil {
 		t.Fatalf("LoadUserContext: %v", err)
 	}
@@ -251,7 +251,7 @@ computed:
   B: "{{.A}}"
 `)
 
-	ctx, defs, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
+	ctx, _, defs, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
 	if err != nil {
 		t.Fatalf("LoadUserContext: %v", err)
 	}
@@ -307,7 +307,7 @@ func TestLoadUserContext_YMLExtension(t *testing.T) {
 	dir := t.TempDir()
 	writeProjectYML(t, dir, "Name: from-yml\n")
 
-	ctx, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
+	ctx, _, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -321,7 +321,7 @@ func TestLoadUserContext_DelimitersKeyStripped(t *testing.T) {
 	dir := t.TempDir()
 	writeProjectYAML(t, dir, "Name: test\n__delimiters:\n  left: \"[[\"\n  right: \"]]\"\n")
 
-	ctx, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
+	ctx, _, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -395,7 +395,7 @@ func TestLoadUserContext_SpecsVersionKeyStripped(t *testing.T) {
 	dir := t.TempDir()
 	writeProjectYAML(t, dir, "Name: test\n__specs__version: ^0.1.0\n")
 
-	ctx, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
+	ctx, _, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -413,7 +413,7 @@ func TestLoadUserContext_ReservedVariableName(t *testing.T) {
 	dir := t.TempDir()
 	writeProjectYAML(t, dir, "Name: test\n__future: nope\n")
 
-	_, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
+	_, _, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
 	if !errors.Is(err, specs.ErrReservedVariableName) {
 		t.Fatalf("expected ErrReservedVariableName, got %v", err)
 	}
@@ -423,7 +423,7 @@ func TestLoadUserContext_ReservedComputedName(t *testing.T) {
 	dir := t.TempDir()
 	writeProjectYAML(t, dir, "Name: test\ncomputed:\n  __derived: \"{{ .Name }}\"\n")
 
-	_, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
+	_, _, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
 	if !errors.Is(err, specs.ErrReservedVariableName) {
 		t.Fatalf("expected ErrReservedVariableName, got %v", err)
 	}
@@ -433,7 +433,7 @@ func TestLoadUserContext_DelimitersKeyNotReserved(t *testing.T) {
 	dir := t.TempDir()
 	writeProjectYAML(t, dir, "Name: test\n__delimiters:\n  left: \"[[\"\n  right: \"]]\"\n")
 
-	if _, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters); err != nil {
+	if _, _, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 }
@@ -507,7 +507,7 @@ func TestLoadUserContext_AmbiguousProjectFile(t *testing.T) {
 	writeProjectYAML(t, dir, "Name: from-yaml\n")
 	writeProjectYML(t, dir, "Name: from-yml\n")
 
-	_, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
+	_, _, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
 	if err == nil {
 		t.Fatal("expected error for ambiguous project file, got nil")
 	}
@@ -591,7 +591,7 @@ func TestLoadUserContext_ComputedConflict_IsErrInvalidComputedDef(t *testing.T) 
 	dir := t.TempDir()
 	writeProjectYAML(t, dir, "Name: foo\ncomputed:\n  Name: bar\n")
 
-	_, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
+	_, _, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
 	if !errors.Is(err, specs.ErrInvalidComputedDef) {
 		t.Errorf("expected ErrInvalidComputedDef, got %v", err)
 	}
@@ -601,7 +601,7 @@ func TestLoadUserContext_ComputedNotMapping_IsErrInvalidComputedDef(t *testing.T
 	dir := t.TempDir()
 	writeProjectYAML(t, dir, "Name: foo\ncomputed: not-a-mapping\n")
 
-	_, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
+	_, _, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
 	if !errors.Is(err, specs.ErrInvalidComputedDef) {
 		t.Errorf("expected ErrInvalidComputedDef, got %v", err)
 	}
@@ -611,7 +611,7 @@ func TestApplyComputed_Cycle_IsErrCyclicDependency(t *testing.T) {
 	dir := t.TempDir()
 	writeProjectYAML(t, dir, "Name: x\ncomputed:\n  A: \"{{.B}}\"\n  B: \"{{.A}}\"\n")
 
-	ctx, defs, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
+	ctx, _, defs, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
 	if err != nil {
 		t.Fatalf("LoadUserContext: %v", err)
 	}
@@ -626,7 +626,7 @@ func TestLoadUserContext_CyclicReference_IsErrCyclicDependency(t *testing.T) {
 	dir := t.TempDir()
 	writeProjectYAML(t, dir, "A: \"{{.B}}\"\nB: \"{{.A}}\"\n")
 
-	_, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
+	_, _, _, err := pkgtemplate.LoadUserContext(dir, pkgtemplate.FuncMap(pkgtemplate.Config{}), specs.DefaultDelimiters)
 	if !errors.Is(err, specs.ErrCyclicDependency) {
 		t.Errorf("expected ErrCyclicDependency, got %v", err)
 	}

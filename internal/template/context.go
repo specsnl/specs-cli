@@ -22,29 +22,30 @@ import (
 // LoadUserContext loads project.yaml (or project.json as fallback) from templateRoot.
 // It strips the reserved "computed" and "hooks" top-level keys, then resolves any
 // referenced defaults (string values containing the left delimiter) in topological order.
-// Returns the user input map and the raw computed definitions separately.
-func LoadUserContext(templateRoot string, funcMap texttemplate.FuncMap, delims specs.Delimiters) (userCtx map[string]any, computedDefs map[string]string, err error) {
+// Returns the user input map, the referenced defaults as written and the raw computed
+// definitions separately.
+func LoadUserContext(templateRoot string, funcMap texttemplate.FuncMap, delims specs.Delimiters) (userCtx map[string]any, defaults *ReferencedDefaults, computedDefs map[string]string, err error) {
 	raw, err := LoadProjectFile(templateRoot)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 
 	if err := CheckReservedNames(raw); err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 
 	computedDefs, err = extractComputed(raw)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 
 	delete(raw, "hooks")                      // consumed by the hook runner, not a template variable
 	delete(raw, specs.ProjectDelimitersKey)   // consumed by Get(); must not appear as a user variable
 	delete(raw, specs.ProjectSpecsVersionKey) // consumed by Get(); must not appear as a user variable
 
-	userCtx, err = resolveReferencedDefaults(raw, funcMap, delims)
+	userCtx, defaults, err = resolveReferencedDefaults(raw, funcMap, delims)
 
-	return userCtx, computedDefs, err
+	return userCtx, defaults, computedDefs, err
 }
 
 // ExtractProjectDelimiters reads project.yaml and returns the delimiters configured
@@ -293,45 +294,96 @@ func extractComputed(raw map[string]any) (map[string]string, error) {
 	return defs, nil
 }
 
-// resolveReferencedDefaults renders string values containing the left delimiter in
-// topological order so that each key's pre-fill value is correct before the user is prompted.
-// It returns a new map; the caller's input is never modified.
-func resolveReferencedDefaults(ctx map[string]any, funcMap texttemplate.FuncMap, delims specs.Delimiters) (map[string]any, error) {
-	var refKeys []string
+// ReferencedDefaults holds the string defaults that reference other variables, as written
+// in the project file, so they can be rendered again once the values they reference are final.
+type ReferencedDefaults struct {
+	exprs   map[string]string
+	deps    map[string][]string
+	order   []string // dependency order: each key after the referenced defaults it references
+	funcMap texttemplate.FuncMap
+	delims  specs.Delimiters
+}
 
-	for k, v := range ctx {
+func newReferencedDefaults(raw map[string]any, funcMap texttemplate.FuncMap, delims specs.Delimiters) (*ReferencedDefaults, error) {
+	exprs := make(map[string]string)
+	keys := make([]string, 0)
+
+	for k, v := range raw {
 		if s, ok := v.(string); ok && strings.Contains(s, delims.Left) {
-			refKeys = append(refKeys, k)
+			exprs[k] = s
+			keys = append(keys, k)
 		}
 	}
 
-	if len(refKeys) == 0 {
-		return ctx, nil
+	sort.Strings(keys)
+
+	deps := make(map[string][]string, len(keys))
+	for _, k := range keys {
+		deps[k] = extractRefs(exprs[k], funcMap, delims)
 	}
 
-	deps := make(map[string][]string, len(refKeys))
-	for _, k := range refKeys {
-		deps[k] = extractRefs(ctx[k].(string), funcMap, delims)
-	}
-
-	sorted, err := topoSort(refKeys, deps)
+	order, err := topoSort(keys, deps)
 	if err != nil {
 		return nil, fmt.Errorf("referenced defaults: %w", err)
 	}
 
-	result := make(map[string]any, len(ctx))
-	maps.Copy(result, ctx)
+	return &ReferencedDefaults{exprs: exprs, deps: deps, order: order, funcMap: funcMap, delims: delims}, nil
+}
 
-	for _, k := range sorted {
-		val, err := renderExpr(result[k].(string), result, funcMap, delims)
-		if err != nil {
-			return nil, fmt.Errorf("referenced default %q: %w", k, err)
-		}
-
-		result[k] = val
+// Deps returns the variables the default of key references. It returns nil when key
+// has no referenced default.
+func (d *ReferencedDefaults) Deps(key string) []string {
+	if d == nil {
+		return nil
 	}
 
-	return result, nil
+	return d.deps[key]
+}
+
+// Resolve renders every referenced default whose key is not in keep against ctx, in
+// dependency order, and writes the results into ctx. A kept key keeps its value in ctx,
+// and the defaults referencing it are rendered from that value.
+func (d *ReferencedDefaults) Resolve(ctx map[string]any, keep map[string]bool) error {
+	if d == nil {
+		return nil
+	}
+
+	for _, k := range d.order {
+		if keep[k] {
+			continue
+		}
+
+		val, err := renderExpr(d.exprs[k], ctx, d.funcMap, d.delims)
+		if err != nil {
+			return fmt.Errorf("referenced default %q: %w", k, err)
+		}
+
+		ctx[k] = val
+	}
+
+	return nil
+}
+
+// resolveReferencedDefaults renders string values containing the left delimiter in
+// topological order against the other defaults, and returns the expressions alongside
+// so the caller can render them again against the final values.
+// It returns a new map; the caller's input is never modified.
+func resolveReferencedDefaults(ctx map[string]any, funcMap texttemplate.FuncMap, delims specs.Delimiters) (map[string]any, *ReferencedDefaults, error) {
+	defaults, err := newReferencedDefaults(ctx, funcMap, delims)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	if len(defaults.order) == 0 {
+		return ctx, defaults, nil
+	}
+
+	result := maps.Clone(ctx)
+	if err := defaults.Resolve(result, nil); err != nil {
+		return nil, nil, err
+	}
+
+	return result, defaults, nil
 }
 
 // topoSort returns keys in an order where each key comes after all of its
