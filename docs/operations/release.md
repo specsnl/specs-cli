@@ -248,8 +248,8 @@ that architecture:
 
 | Platform      | Runner             |
 |---------------|--------------------|
-| `linux/amd64` | `ubuntu-24.04`     |
-| `linux/arm64` | `ubuntu-24.04-arm` |
+| `linux/amd64` | `ubuntu-26.04`     |
+| `linux/arm64` | `ubuntu-26.04-arm` |
 
 Arm runners are free for public repositories, which this one is.
 
