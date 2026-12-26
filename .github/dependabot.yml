@@ -67,3 +67,18 @@ updates:
           - debian
         update-types:
           - major
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    labels:
+      - docker
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      compose-tooling:
+        update-types:
+          - minor
+          - patch
