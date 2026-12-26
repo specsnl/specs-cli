@@ -13,6 +13,7 @@ published, and what CI workflows are needed.
 [GoReleaser](https://github.com/goreleaser/goreleaser) handles:
 
 - Cross-compilation for all target platforms
+- Signing and notarizing the macOS binaries
 - Archive packaging (`.tar.gz` for Unix, `.zip` for Windows)
 - SHA-256 checksum file generation
 - GitHub Release creation and asset uploads
@@ -75,6 +76,43 @@ archives:
     name_template: "specs_{{ .Os }}_{{ .Arch }}"
 ```
 
+### `notarize`
+
+```yaml
+notarize:
+  macos:
+    - enabled: "{{ not .IsSnapshot }}"
+      ids:
+        - specs
+      sign:
+        certificate: "{{ .Env.MACOS_SIGN_P12 }}"
+        password: "{{ .Env.MACOS_SIGN_PASSWORD }}"
+      notarize:
+        issuer_id: "{{ .Env.MACOS_NOTARY_ISSUER_ID }}"
+        key_id: "{{ .Env.MACOS_NOTARY_KEY_ID }}"
+        key: "{{ .Env.MACOS_NOTARY_KEY }}"
+        wait: true
+        timeout: 20m
+```
+
+The darwin binaries are signed with the organisation's Developer ID and notarized by Apple, so
+Gatekeeper runs them although Homebrew quarantines what a cask downloads. GoReleaser does both from
+the Linux runner. The archives, the checksums and the casks are made from the signed binaries.
+
+- **A release fails without the five `MACOS_*` secrets**, before the GitHub release and the casks are
+  published, so an unsigned binary never ships. The container image comes from a separate job and does not
+  wait for this. A snapshot (`task release:dry-run`) builds unsigned and needs none of the secrets.
+- **Notarizing waits for Apple**, for at most 20 minutes. It usually takes about a minute; when Apple is
+  slower, rerun the job.
+
+Check an installed binary on a Mac:
+
+```shell
+spctl -a -vv -t open --context context:primary-signature "$(which specs)"
+```
+
+It reports `source=Notarized Developer ID`.
+
 ### `checksum`
 
 ```yaml
@@ -113,12 +151,6 @@ homebrew_casks:
     homepage: "https://github.com/specsnl/specs-cli"
     description: "General-purpose developer CLI"
     directory: Casks
-    hooks:
-      post:
-        install_steps: |
-          on_macos do
-            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/specs"]
-          end
 
   # The stable channel: the same cask under the plain name, skipped whenever the
   # tag is a prerelease, so `brew install specsnl/tap/specs` never moves onto an
@@ -127,11 +159,6 @@ homebrew_casks:
     name: specs
     skip_upload: auto
 ```
-
-The post-install hook clears macOS's quarantine attribute, which would otherwise make Gatekeeper
-refuse the unsigned binary on first run. It is written in GoReleaser's declarative `install_steps`
-DSL, which renders into the cask as a `postflight_steps` block; GoReleaser rewrites
-`{{ .StagedPath }}` into Homebrew's `{{staged_path}}` placeholder, resolved at install time.
 
 ### Release channels
 
@@ -385,10 +412,17 @@ to a container-only path and mounts it will fail in a way that looks like a miss
 
 Required secrets:
 
-| Secret                      | Purpose                                                        |
-|-----------------------------|----------------------------------------------------------------|
-| `GITHUB_TOKEN`              | Built-in; creates the GitHub Release and authenticates to GHCR |
-| `HOMEBREW_TAP_GITHUB_TOKEN` | PAT with `contents: write` on `specsnl/homebrew-tap`           |
+| Secret                      | Purpose                                                           |
+|-----------------------------|-------------------------------------------------------------------|
+| `GITHUB_TOKEN`              | Built-in; creates the GitHub Release and authenticates to GHCR    |
+| `HOMEBREW_TAP_GITHUB_TOKEN` | PAT with `contents: write` on `specsnl/homebrew-tap`              |
+| `MACOS_SIGN_P12`            | The Developer ID Application certificate, a base64-encoded `.p12` |
+| `MACOS_SIGN_PASSWORD`       | The password of that certificate                                  |
+| `MACOS_NOTARY_KEY`          | The App Store Connect API key, a base64-encoded `.p8`             |
+| `MACOS_NOTARY_KEY_ID`       | The ID of that key                                                |
+| `MACOS_NOTARY_ISSUER_ID`    | The issuer ID of that key                                         |
+
+The `MACOS_*` secrets are organisation secrets, shared by the CLIs that sign their binaries.
 
 Permissions are granted per job rather than to the whole workflow: `release` takes
 `contents: write`, while `image` and `image-manifest` take `contents: read` and `packages: write`.
