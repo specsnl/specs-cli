@@ -48,8 +48,8 @@ jobs:
       - name: Setup Hugo
         uses: peaceiris/actions-hugo@v3
         with:
-          # Keep in step with the hugomods/hugo tag in compose.yml.
-          hugo-version: 0.165.0
+          # Keep in step with the ghcr.io/gohugoio/hugo tag in compose.yml.
+          hugo-version: 0.173.1
           extended: true
 
       - name: Cache Hugo modules

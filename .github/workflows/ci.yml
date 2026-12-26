@@ -9,6 +9,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   unit-tests:
     name: Unit tests
@@ -32,16 +35,31 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-go-
 
+      - name: Check go.mod is tidy
+        run: go mod tidy -diff
+
       - name: Run golangci-lint
         uses: golangci/golangci-lint-action@v9
         with:
+          # Keep in step with the golangci-lint image in compose.yml.
           version: v2.16
 
       - name: Test
         run: go test -race -count=1 ./...
 
+      # For every OS a release ships, not only the runner's: code behind a build
+      # tag for another OS has to compile too.
       - name: Build (smoke)
-        run: go build -o /dev/null .
+        run: |
+          GOOS=linux go build -o /dev/null .
+          GOOS=darwin go build -o /dev/null .
+
+      - name: Check the goreleaser config
+        uses: goreleaser/goreleaser-action@v7
+        with:
+          distribution: goreleaser
+          version: '~> v2'
+          args: check
 
   integration-tests:
     name: Integration tests

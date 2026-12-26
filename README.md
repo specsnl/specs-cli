@@ -117,8 +117,9 @@ local Go installation needed. Run `task --list` for the full set.
 
 ```sh
 task dc:build     # build the images once
+task checkall     # run every check: tidy, lint, tests, goreleaser config, Markdown
 task build        # build the binary for the current platform
-task test         # run the unit tests
+task test         # run the Go tests
 task image:smoke  # build the published runtime image and check it
 task lint:docker  # lint the Dockerfile with hadolint
 ```

@@ -12,7 +12,7 @@ tasks:
     internal: true
     vars:
       SPECS_VERSION:
-        sh: git describe --tags --always --dirty="-dev" 2>/dev/null || echo "dev"
+        sh: described=$(git describe --tags --always --dirty="-dev" 2>/dev/null || echo "dev"); echo "${described#v}"
     cmds:
       - >-
         docker buildx bake --file compose.yml

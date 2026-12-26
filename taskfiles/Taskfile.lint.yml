@@ -10,11 +10,18 @@ tasks:
           SUB_CMD: "golangci-lint run"
 
   lint:fix:
-    desc: Run golangci-lint
+    desc: Run golangci-lint with --fix
     cmds:
       - task: dc:run:golangci-lint
         vars:
           SUB_CMD: "golangci-lint run --fix"
+
+  fmt:
+    desc: Format the Go code with golangci-lint's formatters
+    cmds:
+      - task: dc:run:golangci-lint
+        vars:
+          SUB_CMD: "golangci-lint fmt"
 
   lint:docker:
     desc: Lint the Dockerfile with hadolint

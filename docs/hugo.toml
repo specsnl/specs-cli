@@ -4,7 +4,6 @@ title = "Specs CLI"
 
 enableRobotsTXT = true
 enableGitInfo = true
-cleanDestinationDir = true
 
 [module]
   [[module.imports]]
@@ -44,3 +43,6 @@ cleanDestinationDir = true
   url = "https://github.com/specsnl/specs-cli"
   weight = 2
   params = { type = "icon", icon = "github" }
+
+[build.cleanDestinationDir]
+  enable = true

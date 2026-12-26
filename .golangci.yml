@@ -15,3 +15,6 @@ linters:
         - fmt.Fprint
         - fmt.Fprintln
         - charm.land/lipgloss/v2.Fprintln
+formatters:
+  enable:
+    - gofmt

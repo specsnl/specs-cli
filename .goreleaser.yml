@@ -17,7 +17,9 @@ builds:
 
 archives:
   - formats: [tar.gz]
-    name_template: "specs_{{ .Os }}_{{ .Arch }}{{ if .Arm }}_v{{ .Arm }}{{ end }}"
+    # No version in the name: a download URL is built from the version and the
+    # architecture alone, and the version is already in the URL's path.
+    name_template: "specs_{{ .Os }}_{{ .Arch }}"
 
 checksum:
   name_template: "checksums.txt"
