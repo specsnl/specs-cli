@@ -2,11 +2,11 @@
 # check=error=true
 
 # Latest version: https://github.com/go-task/task/releases/latest
-ARG TASK_VERSION=3.53.1
+ARG TASK_VERSION=3.55.0
 # Latest version: https://download.docker.com/linux/static/stable/
-ARG DOCKER_VERSION=29.8.0
+ARG DOCKER_VERSION=29.10.2
 # Latest version: https://github.com/docker/compose/releases/latest
-ARG COMPOSE_VERSION=5.5.1
+ARG COMPOSE_VERSION=5.8.1
 
 # Latest version: https://hub.docker.com/_/golang/tags
 FROM --platform=$BUILDPLATFORM golang:1.27.5-trixie AS base
@@ -53,7 +53,7 @@ FROM scratch AS export
 COPY --from=build /src/specs /specs
 
 # Latest version: https://github.com/charmbracelet/vhs/pkgs/container/vhs
-FROM ghcr.io/charmbracelet/vhs:v0.12.1 AS vhs
+FROM ghcr.io/charmbracelet/vhs:v2.0.1 AS vhs
 
 ARG TARGETARCH
 ARG TASK_VERSION
@@ -180,6 +180,6 @@ RUN groupadd --gid 1000 specs \
 ENV XDG_CONFIG_HOME=/config
 
 WORKDIR /work
-USER specs
+USER 1000:1000
 
 ENTRYPOINT ["specs"]
