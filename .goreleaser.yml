@@ -21,6 +21,25 @@ archives:
     # architecture alone, and the version is already in the URL's path.
     name_template: "specs_{{ .Os }}_{{ .Arch }}"
 
+# Homebrew quarantines what a cask downloads, and Gatekeeper then runs only a
+# binary signed with a Developer ID and notarized by Apple. A release signs
+# with the Developer ID in the MACOS_* secrets and fails without them, so an
+# unsigned binary never ships; a snapshot builds unsigned.
+notarize:
+  macos:
+    - enabled: "{{ not .IsSnapshot }}"
+      ids:
+        - specs
+      sign:
+        certificate: "{{ .Env.MACOS_SIGN_P12 }}"
+        password: "{{ .Env.MACOS_SIGN_PASSWORD }}"
+      notarize:
+        issuer_id: "{{ .Env.MACOS_NOTARY_ISSUER_ID }}"
+        key_id: "{{ .Env.MACOS_NOTARY_KEY_ID }}"
+        key: "{{ .Env.MACOS_NOTARY_KEY }}"
+        wait: true
+        timeout: 20m
+
 checksum:
   name_template: "checksums.txt"
 
@@ -45,12 +64,6 @@ homebrew_casks:
     homepage: "https://github.com/specsnl/specs-cli"
     description: "General-purpose developer CLI"
     directory: Casks
-    hooks:
-      post:
-        install_steps: |
-          on_macos do
-            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/specs"]
-          end
 
   # The stable channel: the same cask under the plain name, skipped whenever the
   # tag is a prerelease, so `brew install specsnl/tap/specs` never moves onto an
