@@ -33,9 +33,7 @@ func CheckLinks(templateRoot string) error {
 		}
 
 		_, err = osutil.LinkTarget(srcRoot, p)
-
-		var linkErr *osutil.LinkError
-		if errors.As(err, &linkErr) {
+		if linkErr, ok := errors.AsType[*osutil.LinkError](err); ok {
 			if errors.Is(err, specs.ErrSymlinkOutside) {
 				linkErr.Path = path.Join(specs.TemplateDirFile, linkErr.Path)
 				errs = append(errs, linkErr)

@@ -962,7 +962,10 @@ func TestPrompter_DrawsOnStderr(t *testing.T) {
 	}()
 
 	select {
-	case <-done:
+	case err := <-done:
+		if !errors.Is(err, huh.ErrUserAborted) {
+			t.Errorf("form returned %v, want %v", err, huh.ErrUserAborted)
+		}
 	case <-time.After(10 * time.Second):
 		t.Fatal("the form did not return; it is reading from something other than the given stdin")
 	}
@@ -1158,7 +1161,10 @@ func TestPromptForm_DrawsOnTheAlternateScreen(t *testing.T) {
 	_, _ = typed.Write([]byte("\x03"))
 
 	select {
-	case <-done:
+	case err := <-done:
+		if !errors.Is(err, huh.ErrUserAborted) {
+			t.Errorf("form returned %v, want %v", err, huh.ErrUserAborted)
+		}
 	case <-time.After(10 * time.Second):
 		t.Fatal("the form did not return")
 	}

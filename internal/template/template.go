@@ -396,9 +396,7 @@ type outputLink struct {
 // recorded in LinkWarnings and ok is false.
 func (t *Template) linkTarget(srcRoot, srcPath, rel string, ctx map[string]any) (target string, ok bool, err error) {
 	target, err = osutil.LinkTarget(srcRoot, srcPath)
-
-	var linkErr *osutil.LinkError
-	if errors.As(err, &linkErr) {
+	if linkErr, ok := errors.AsType[*osutil.LinkError](err); ok {
 		slog.Debug("file decision", "path", rel, "action", "skip link", "error", err)
 
 		linkErr.Path = path.Join(specs.TemplateDirFile, linkErr.Path)

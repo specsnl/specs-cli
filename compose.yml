@@ -3,7 +3,7 @@ volumes:
 
 services:
   volume-init:
-    image: busybox:1.37.0-musl
+    image: busybox:1.38.0-musl
     user: root
     volumes:
       - cache:/cache
@@ -54,7 +54,7 @@ services:
     profiles: ["build"]
     user: ${FIXUID:-1000}:${FIXGID:-1000}
     # Latest version: https://hub.docker.com/r/goreleaser/goreleaser/tags
-    image: goreleaser/goreleaser:v2.19.0
+    image: goreleaser/goreleaser:v2.20.7
     working_dir: /src
     environment:
       GOCACHE: /cache/go-build
@@ -100,7 +100,7 @@ services:
     profiles: ["markdown"]
     user: ${FIXUID:-1000}:${FIXGID:-1000}
     # Latest version: https://hub.docker.com/_/node/tags
-    image: node:24.15.0-bookworm
+    image: node:26.15.1-bookworm
     working_dir: /src
     environment:
       NPM_CONFIG_CACHE: /cache/npm
@@ -171,7 +171,7 @@ services:
     profiles: ["lint"]
     user: ${FIXUID:-1000}:${FIXGID:-1000}
     # Latest version: https://hub.docker.com/r/hadolint/hadolint/tags
-    image: hadolint/hadolint:v2.14.0
+    image: hadolint/hadolint:v2.17.0
     working_dir: /src
     volumes:
       - .:/src
@@ -180,7 +180,7 @@ services:
     profiles: ["lint"]
     user: ${FIXUID:-1000}:${FIXGID:-1000}
     # Latest version: https://hub.docker.com/r/golangci/golangci-lint/tags
-    image: golangci/golangci-lint:v2.12.2-alpine
+    image: golangci/golangci-lint:v2.16.0-alpine
     working_dir: /src
     environment:
       GOCACHE: /cache/go-build
