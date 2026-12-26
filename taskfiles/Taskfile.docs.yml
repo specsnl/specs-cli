@@ -13,7 +13,8 @@ tasks:
   serve:
     desc: Start Hugo development server with live reload (http://localhost:1313)
     cmds:
-      - task: :dc
+      - task: :dc:volume:init
+      - task: :dc:compose
         vars:
           SUB_CMD: "run --rm --service-ports hugo server --bind 0.0.0.0"
 
@@ -23,10 +24,9 @@ tasks:
       - task: :dc:run:hugo
         vars:
           SUB_CMD: --minify --baseURL http://localhost:8080
-      - defer: docker compose --profile docs down --remove-orphans
-      - task: :dc
+      - task: :dc:compose
         vars:
-          SUB_CMD: "up docs-preview"
+          SUB_CMD: "run --rm --service-ports docs-preview"
 
   mod:tidy:
     desc: Tidy Hugo module dependencies and regenerate go.sum

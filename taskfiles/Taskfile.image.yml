@@ -6,7 +6,7 @@ silent: true
 vars:
   IMAGE: '{{ .IMAGE | default "specs-cli:dev" }}'
   SPECS_VERSION:
-    sh: git describe --tags --always --dirty="-dev" 2>/dev/null || echo "dev"
+    sh: described=$(git describe --tags --always --dirty="-dev" 2>/dev/null || echo "dev"); echo "${described#v}"
 
 tasks:
 

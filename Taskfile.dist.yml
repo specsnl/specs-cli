@@ -2,108 +2,36 @@
 version: "3"
 
 includes:
+  dc: ./taskfiles/Taskfile.dc.yml
   demo: ./taskfiles/Taskfile.demo.yml
   docs: ./taskfiles/Taskfile.docs.yml
   image: ./taskfiles/Taskfile.image.yml
   md: ./taskfiles/Taskfile.md.yml
+  release: ./taskfiles/Taskfile.release.yml
+  go:
+    taskfile: ./taskfiles/Taskfile.go.yml
+    flatten: true
   lint:
     taskfile: ./taskfiles/Taskfile.lint.yml
     flatten: true
 
 silent: true
 
-# env:
-#   BUILDKIT_PROGRESS: plain
-
 tasks:
 
-  dc:
-    desc: Run a docker compose command
-    internal: true
-    vars:
-      FIXUID:
-        sh: echo ${FIXUID:-$(id -u)}
-      FIXGID:
-        sh: echo ${FIXGID:-$(id -g)}
-    cmds:
-      - defer: docker compose rm --stop --force volume-init
-      - FIXUID={{ .FIXUID }} FIXGID={{ .FIXGID }} docker compose {{ .SUB_CMD }} {{ .CLI_ARGS }}
-
-  dc:build:
-    desc: Run docker compose build
-    cmds:
-      - task: dc
-        vars:
-          SUB_CMD: --profile=* build
-
-  dc:run:*:
-    desc: Run a one-off docker compose command
-    vars:
-      SERVICE: '{{ index .MATCH 0 }}'
-      RUN_FLAGS: '{{ .RUN_FLAGS | default "" }}'
-      USER_FLAG: '{{ (ne (.NON_ROOT | default "true") "false") | ternary " --user $(id -u):$(id -g)" "" }}'
-      COMPOSE_SERVICES:
-        sh: COMPOSE_PROFILES="*" docker compose config --services
-    cmds:
-      - task: dc
-        vars:
-          SUB_CMD: 'run --rm {{ .RUN_FLAGS }} {{ .USER_FLAG }} {{ .SERVICE }} {{ .SUB_CMD }}'
-          CLI_ARGS: '{{ .CLI_ARGS }}'
-    requires:
-      vars:
-        - name: SERVICE
-          enum:
-            ref: .COMPOSE_SERVICES | splitLines | compact
-
-  dc:shell:
-    desc: Shell into a docker compose service
-    cmds:
-      - task: dc
-        vars:
-          SUB_CMD: "run --tty --rm go-builder /bin/bash"
-          CLI_ARGS: "{{.CLI_ARGS}}"
-
-  build:
-    desc: Build Specs cli
-    vars:
-      SPECS_VERSION:
-        sh: git describe --tags --always --dirty="-dev" 2>/dev/null || echo "dev"
-    cmds:
-      - task: lint
-      - >-
-        docker buildx bake --file compose.yml
-        --set "go-binary.output=type=local,dest=."
-        --set "go-binary.args.GOARCH={{ARCH}}"
-        --set "go-binary.args.GOOS={{OS}}"
-        --set "go-binary.args.SPECS_VERSION={{.SPECS_VERSION}}"
-        go-binary
-
-  test:
-    desc: Run go tests
-    cmds:
-      - task: dc:run:go-builder
-        vars:
-          SUB_CMD: "go test -tags=integration ./..."
-
-  test:update:
-    desc: Rewrite the golden files from the current output
+  checkall:
+    desc: Run every check — the tidy check, golangci-lint, hadolint, the Go tests, the goreleaser check, and markdownlint
     summary: |
-      Regenerates internal/util/output/testdata/*.golden from what the renderer
-      produces now, then review the diff — that diff is the rendering change.
+      The full local check sequence: tidy:check, lint, lint:docker, test, release:check, md:check.
 
-      Scoped to the one package that defines -update: `go test ./... -update`
-      fails in every package that does not declare the flag.
+      Every step reports; none of them writes. Run this before opening a pull request.
     cmds:
-      - task: dc:run:go-builder
-        vars:
-          SUB_CMD: "go test ./internal/util/output -update"
-
-  release:dry-run:
-    desc: Build a snapshot release locally without publishing
-    cmds:
-      - task: dc:run:goreleaser
-        vars:
-          SUB_CMD: release --snapshot --clean
+      - task: tidy:check
+      - task: lint
+      - task: lint:docker
+      - task: test
+      - task: release:check
+      - task: md:check
 
   cleanup:
     desc: Cleanup workspace
