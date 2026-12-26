@@ -3,7 +3,59 @@
 - **Binary:** `specs`
 - **Module:** `github.com/specsnl/specs-cli`
 
+Tooling and conventions follow
+[`specsnl/specs-go-cli-template`](https://github.com/specsnl/specs-go-cli-template).
+
+## Commands
+
+**Every command runs through [Task](https://taskfile.dev).** Never invoke `docker compose`, `go`, or `npx`
+directly — the Taskfile wraps Docker Compose services that pin the Go, golangci-lint, goreleaser and Node
+versions, and set the shared build caches.
+
+Run `task --list` for the full set. The ones used most:
+
+| Command                | What it does                                                                                             |
+|------------------------|----------------------------------------------------------------------------------------------------------|
+| `task checkall`        | Every check below that reports: `tidy:check`, `lint`, `lint:docker`, `test`, `release:check`, `md:check` |
+| `task tidy:check`      | `go mod tidy -diff` — fails if `go.mod`/`go.sum` are untidy                                              |
+| `task tidy`            | `go mod tidy`                                                                                            |
+| `task lint`            | `golangci-lint run` — the linters, and gofmt for unformatted files                                       |
+| `task lint:fix`        | `golangci-lint run --fix` — also rewrites unformatted files                                              |
+| `task fmt`             | `golangci-lint fmt` — format the Go code with gofmt                                                      |
+| `task lint:docker`     | `hadolint Dockerfile`                                                                                    |
+| `task test`            | `go test -race -tags=integration ./...`                                                                  |
+| `task test:update`     | Rewrite the golden files from the current output; read the diff                                          |
+| `task md:check`        | markdownlint over every Markdown file                                                                    |
+| `task md:fix`          | Align Markdown tables, then apply autofixable rules                                                      |
+| `task build`           | Build `./specs` for this machine                                                                         |
+| `task release:check`   | Validate `.goreleaser.yml`                                                                               |
+| `task release:dry-run` | Build a snapshot release into `dist/`                                                                    |
+| `task image:smoke`     | Build the runtime image and run `test/image.bats` against it, as CI does                                 |
+| `task docs:preview`    | Build the static site and serve it over nginx at <http://localhost:8080>                                 |
+
+Run `task checkall` before pushing. CI also runs `task image:smoke`'s checks, on both architectures.
+
+## Workflow
+
+- **Always work on a branch off `main`.** Changes reach `main` through a pull request, merged with a merge
+  commit.
+- **One issue, one branch, one pull request.** Reference the issue in the PR description so it closes on merge.
+- **Close the loop against the issue.** Before opening the PR, re-read the issue, tick the checkboxes the change
+  satisfies, and say plainly in the PR what is left unticked and why.
+
+## Releasing
+
+Push a `v`-prefixed tag (`v1.2.0`, or `v1.2.0-rc.1` for a release candidate). The `Release` workflow publishes
+the archives, the Homebrew casks and the container image; see
+[docs/operations/release.md](./docs/operations/release.md).
+
+The rulesets for `main` and for tags are in `.github/rulesets/`. GitHub does not read them from there: import them
+under the repository's Settings → Rules → Rulesets after changing one.
+
 ## Conventions
+
+- **Keep paired versions in step:** the golangci-lint image in `compose.yml` and `version` in `ci.yml`, and the
+  `ghcr.io/gohugoio/hugo` tag in `compose.yml` and `hugo-version` in `docs.yml`.
 
 - **Template delimiters:** the default delimiters are `{{` and `}}`. Always include a space
   after the opening delimiter and before the closing delimiter.
@@ -34,7 +86,11 @@
   Rendering is pinned to an explicit environment (`goldenPlain` / `goldenColour` in
   `golden_test.go`) so the bytes are the same under a terminal and in CI.
 
-## Architecture documentation
+## Package layout
+
+The annotated tree is in [overview.md](./docs/content/docs/architecture/overview.md#package-structure).
+
+## Documentation
 
 Architecture documentation lives in the `docs/` directory.
 

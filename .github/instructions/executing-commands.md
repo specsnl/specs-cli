@@ -13,7 +13,9 @@ installing host tools) may run locally on the host.
 
 | Operation                           | How to run                |
 |-------------------------------------|---------------------------|
+| Run every check                     | `task checkall`           |
 | Run tests                           | `task test`               |
+| Tidy the Go modules                 | `task tidy`               |
 | Rewrite the golden files            | `task test:update`        |
 | Build the binary                    | `task build`              |
 | Check the runtime image             | `task image:smoke`        |
@@ -39,12 +41,13 @@ produces now. Never run it to make a red test green without reading the diff fir
 
 `task test` and `task build` execute inside the `go-builder` Docker Compose service. This
 service is a one-off container (`--rm`) under the `build` profile — it does not need to be
-started before use.
+started before use. `task test` runs the integration tests too, with the race detector on.
 
-Every task routed through `docker compose` removes the `volume-init` container it pulled in
-through `depends_on` when it finishes, so a run leaves no stopped containers behind. The
-teardown is visible in the output; it is not an error. `task cleanup` takes down whatever is
-left of the project — containers and networks, but not the `cache` volume.
+Before any other service, Task runs `volume-init`, which creates the cache directories in the shared
+volume and hands them to the host user. It runs with `--rm` and at most once per invocation, so a run
+leaves no stopped containers behind and tasks can run side by side. `task cleanup` takes down
+whatever is left of the project — containers and networks, but not the `cache` volume. It also runs
+`git clean -xd --force`, which deletes every untracked and ignored file.
 
 `task demo:record:<tape>` re-records `docs/demo/<tape>.tape` into `docs/static/demo/<tape>.gif`
 inside the `vhs` Docker Compose service under the `demo` profile. It needs network access and

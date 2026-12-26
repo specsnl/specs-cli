@@ -71,7 +71,7 @@ builds:
 
 ```yaml
 archives:
-  - format: tar.gz
+  - formats: [tar.gz]
     name_template: "specs_{{ .Os }}_{{ .Arch }}"
 ```
 
@@ -210,12 +210,12 @@ do.
 |---------------|-----------------------------------------------------|
 | Registry      | `ghcr.io/specsnl/specs-cli`                         |
 | Built from    | the Dockerfile's `debian` stage                     |
-| Base          | `debian:13.6-slim`                                  |
+| Base          | `debian:13.8-slim`                                  |
 | Platforms     | `linux/amd64`, `linux/arm64`                        |
 | Runs as       | `specs`, uid/gid `1000`                             |
 | Entrypoint    | `specs`                                             |
 | Authenticates | the built-in `GITHUB_TOKEN`, with `packages: write` |
-| Published by  | `specsnl/github-actions@2.4.2`                      |
+| Published by  | `specsnl/github-actions@3.2.1`                      |
 
 ### Dockerfile stages
 
@@ -360,17 +360,16 @@ to a container-only path and mounts it will fail in a way that looks like a miss
 
 ### CI workflow — `ci.yml`
 
-**Trigger:** push and pull_request on any branch.
+**Trigger:** push to `main`, and every pull request.
 
-| Step          | Command                                                                              |
-|---------------|--------------------------------------------------------------------------------------|
-| Checkout      | `actions/checkout` with `fetch-depth: 0`                                             |
-| Setup Go      | `actions/setup-go` pinned to `go.mod` version                                        |
-| Cache modules | `actions/cache` on Go module and build caches                                        |
-| Vet           | `go vet ./...`                                                                       |
-| Test          | `go test -race -count=1 ./...`                                                       |
-| Build (smoke) | `go build -o /dev/null .`                                                            |
-| Image         | `build-image` with `load` on a native runner per architecture, then the smoke script |
+| Job                 | Detail                                                                                                |
+|---------------------|-------------------------------------------------------------------------------------------------------|
+| `unit-tests`        | `go mod tidy -diff`, golangci-lint, `go test -race`, a build for linux and darwin, `goreleaser check` |
+| `integration-tests` | `go test -tags=integration -race` on `internal/cmd`                                                   |
+| `dockerfile-lint`   | `task lint:docker`                                                                                    |
+| `image`             | `build-image` with `load` on a native runner per architecture, then `test/image.bats`                 |
+
+`task checkall` runs the same checks locally, apart from the builds and the image.
 
 ### Release workflow — `release.yml`
 
@@ -379,11 +378,10 @@ to a container-only path and mounts it will fail in a way that looks like a miss
 | Job              | Detail                                                                   |
 |------------------|--------------------------------------------------------------------------|
 | `release`        | Checkout with `fetch-depth: 0`, set up Go, cache modules, run GoReleaser |
-| `version`        | Strips the leading `v` off the tag for the other two                     |
 | `image`          | Matrix over amd64 and arm64, calling `build-go-cli.yml`                  |
 | `image-manifest` | Calls `merge-go-cli.yml` to join the digests into the tagged manifest    |
 
-`release` is independent of the rest; `image` waits on `version`, and `image-manifest` on both.
+`release` is independent of the rest; `image-manifest` waits on `image`.
 
 Required secrets:
 
