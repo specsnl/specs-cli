@@ -180,7 +180,7 @@ services:
     profiles: ["lint"]
     user: ${FIXUID:-1000}:${FIXGID:-1000}
     # Latest version: https://hub.docker.com/r/golangci/golangci-lint/tags
-    image: golangci/golangci-lint:v2.12.2-alpine
+    image: golangci/golangci-lint:v2.16.0-alpine
     working_dir: /src
     environment:
       GOCACHE: /cache/go-build

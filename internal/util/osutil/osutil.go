@@ -33,9 +33,7 @@ func CopyDir(src, dst string) ([]*LinkError, error) {
 
 		if IsLink(d) {
 			linkTarget, err := LinkTarget(src, path)
-
-			var linkErr *LinkError
-			if errors.As(err, &linkErr) {
+			if linkErr, ok := errors.AsType[*LinkError](err); ok {
 				skipped = append(skipped, linkErr)
 				return nil
 			}

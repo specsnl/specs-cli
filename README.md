@@ -129,7 +129,7 @@ The `Dockerfile` serves both purposes, and only one of its stages ships. `builde
 published to `ghcr.io/specsnl/specs-cli`, and it is the last stage in the file so a bare
 `docker build .` produces it rather than a dev tool.
 
-With Go 1.26+ installed you can bypass the container entirely — `go build ./...`, `go test ./...` —
+With Go 1.27+ installed you can bypass the container entirely — `go build ./...`, `go test ./...` —
 but CI always runs through Docker and the Taskfile, so that is the source of truth.
 
 Conventions, workflow, and the house rules that reviews are held to: [AGENTS.md](./AGENTS.md), and
