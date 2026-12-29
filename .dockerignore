@@ -11,6 +11,8 @@ taskfiles
 .editorconfig
 .gitignore
 .golangci.yml
+action
+action.yml
 .goreleaser.yml
 .markdownlint-cli2.yaml
 AGENTS.md

@@ -99,7 +99,7 @@ services:
       - "8080:80"
 
   node:
-    profiles: ["markdown"]
+    profiles: ["action", "markdown"]
     user: ${FIXUID:-1000}:${FIXGID:-1000}
     # Latest version: https://hub.docker.com/_/node/tags
     image: node:26.15.1-trixie

@@ -1,0 +1,42 @@
+# https://taskfile.dev
+version: "3"
+
+tasks:
+
+  install:
+    desc: Install the npm packages of the GitHub Action
+    internal: true
+    run: once
+    cmds:
+      - task: :dc:run:node
+        vars:
+          SUB_CMD: npm --prefix action ci --no-audit --no-fund
+          CLI_ARGS: ""
+
+  test:
+    desc: Run the tests of the GitHub Action
+    cmds:
+      - task: install
+      - task: :dc:run:node
+        vars:
+          SUB_CMD: npm --prefix action test
+
+  build:
+    desc: Bundle the GitHub Action into action/dist, which is committed
+    cmds:
+      - task: install
+      - task: :dc:run:node
+        vars:
+          SUB_CMD: npm --prefix action run build
+
+  check:
+    desc: Run the tests of the GitHub Action and check that action/dist is up to date
+    summary: |
+      Fails, without writing anything, when bundling action/src would change action/dist.
+
+      Run `task action:build` to update the bundle.
+    cmds:
+      - task: test
+      - task: :dc:run:node
+        vars:
+          SUB_CMD: npm --prefix action run build:check

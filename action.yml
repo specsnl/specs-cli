@@ -1,0 +1,19 @@
+name: Set up Specs CLI
+description: Install the specs CLI and add it to the PATH
+author: specsnl
+
+branding:
+  icon: package
+  color: blue
+
+inputs:
+  version:
+    description: >-
+      The release to install, such as v1.2.3. Defaults to the tag the action is
+      called with, or to the latest stable release when that is not a release tag.
+    required: false
+    default: ""
+
+runs:
+  using: node24
+  main: action/dist/index.cjs

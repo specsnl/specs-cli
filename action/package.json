@@ -1,0 +1,23 @@
+{
+    "name": "specs-cli-action",
+    "description": "The GitHub Action that installs the specs CLI",
+    "private": true,
+    "type": "module",
+    "engines": {
+        "node": ">=24"
+    },
+    "scripts": {
+        "test": "node --test",
+        "bundle": "esbuild src/main.js --bundle --platform=node --target=node24 --format=cjs --log-level=warning",
+        "build": "npm run --silent bundle -- --outfile=dist/index.cjs",
+        "build:check": "npm run --silent bundle | cmp - dist/index.cjs"
+    },
+    "dependencies": {
+        "@actions/core": "^3.0.1",
+        "@actions/http-client": "^4.0.0",
+        "@actions/tool-cache": "^4.0.0"
+    },
+    "devDependencies": {
+        "esbuild": "^0.28.2"
+    }
+}

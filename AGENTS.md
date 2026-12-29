@@ -14,24 +14,26 @@ versions, and set the shared build caches.
 
 Run `task --list` for the full set. The ones used most:
 
-| Command                | What it does                                                                                             |
-|------------------------|----------------------------------------------------------------------------------------------------------|
-| `task checkall`        | Every check below that reports: `tidy:check`, `lint`, `lint:docker`, `test`, `release:check`, `md:check` |
-| `task tidy:check`      | `go mod tidy -diff` — fails if `go.mod`/`go.sum` are untidy                                              |
-| `task tidy`            | `go mod tidy`                                                                                            |
-| `task lint`            | `golangci-lint run` — the linters, and gofmt for unformatted files                                       |
-| `task lint:fix`        | `golangci-lint run --fix` — also rewrites unformatted files                                              |
-| `task fmt`             | `golangci-lint fmt` — format the Go code with gofmt                                                      |
-| `task lint:docker`     | `hadolint Dockerfile`                                                                                    |
-| `task test`            | `go test -race -tags=integration ./...`                                                                  |
-| `task test:update`     | Rewrite the golden files from the current output; read the diff                                          |
-| `task md:check`        | markdownlint over every Markdown file                                                                    |
-| `task md:fix`          | Align Markdown tables, then apply autofixable rules                                                      |
-| `task build`           | Build `./specs` for this machine                                                                         |
-| `task release:check`   | Validate `.goreleaser.yml`                                                                               |
-| `task release:dry-run` | Build a snapshot release into `dist/`                                                                    |
-| `task image:smoke`     | Build the runtime image and run `test/image.bats` against it, as CI does                                 |
-| `task docs:preview`    | Build the static site and serve it over nginx at <http://localhost:8080>                                 |
+| Command                | What it does                                                                                                             |
+|------------------------|--------------------------------------------------------------------------------------------------------------------------|
+| `task checkall`        | Every check below that reports: `tidy:check`, `lint`, `lint:docker`, `test`, `action:check`, `release:check`, `md:check` |
+| `task tidy:check`      | `go mod tidy -diff` — fails if `go.mod`/`go.sum` are untidy                                                              |
+| `task tidy`            | `go mod tidy`                                                                                                            |
+| `task lint`            | `golangci-lint run` — the linters, and gofmt for unformatted files                                                       |
+| `task lint:fix`        | `golangci-lint run --fix` — also rewrites unformatted files                                                              |
+| `task fmt`             | `golangci-lint fmt` — format the Go code with gofmt                                                                      |
+| `task lint:docker`     | `hadolint Dockerfile`                                                                                                    |
+| `task test`            | `go test -race -tags=integration ./...`                                                                                  |
+| `task test:update`     | Rewrite the golden files from the current output; read the diff                                                          |
+| `task action:check`    | Test the GitHub Action in `action/` and check that `action/dist` is up to date                                           |
+| `task action:build`    | Bundle `action/src` into `action/dist`; commit the result                                                                |
+| `task md:check`        | markdownlint over every Markdown file                                                                                    |
+| `task md:fix`          | Align Markdown tables, then apply autofixable rules                                                                      |
+| `task build`           | Build `./specs` for this machine                                                                                         |
+| `task release:check`   | Validate `.goreleaser.yml`                                                                                               |
+| `task release:dry-run` | Build a snapshot release into `dist/`                                                                                    |
+| `task image:smoke`     | Build the runtime image and run `test/image.bats` against it, as CI does                                                 |
+| `task docs:preview`    | Build the static site and serve it over nginx at <http://localhost:8080>                                                 |
 
 Run `task checkall` before pushing. CI also runs `task image:smoke`'s checks, on both architectures.
 

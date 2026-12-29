@@ -20,6 +20,8 @@ installing host tools) may run locally on the host.
 | Build the binary                    | `task build`              |
 | Check the runtime image             | `task image:smoke`        |
 | Lint the Dockerfile                 | `task lint:docker`        |
+| Check the GitHub Action             | `task action:check`       |
+| Bundle the GitHub Action            | `task action:build`       |
 | Check Markdown style                | `task md:check`           |
 | Fix Markdown (tables + autofixable) | `task md:fix`             |
 | Re-record a documentation GIF       | `task demo:record:<tape>` |
@@ -65,6 +67,10 @@ host. CI runs the same suite, installing bats with `bats-core/bats-action` inste
 under the `lint` profile. The rules it skips are in `.hadolint.yml` at the repository root. CI runs
 the task itself in the `dockerfile-lint` job of `.github/workflows/ci.yml`, so the hadolint version
 is pinned once, in `compose.yml`.
+
+`task action:check` and `task action:build` run npm in `action/`, inside the `node` Docker Compose service
+under the `action` profile. `action/dist/index.cjs` is built and committed: rebuild it after every change to
+`action/src` or its packages. CI checks it in the `action-bundle` job of `.github/workflows/ci.yml`.
 
 `task md:check` and `task md:fix` run `markdownlint-cli2` (and, for fixes,
 `markdown-table-formatter`) inside the `node` Docker Compose service under the `markdown`

@@ -46,6 +46,22 @@ updates:
           - minor
           - patch
 
+  # action/dist is built from these packages: run `task action:build` on the
+  # branch of the pull request, or its check fails.
+  - package-ecosystem: npm
+    directory: /action
+    schedule:
+      interval: weekly
+    labels:
+      - github-actions
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      action-dependencies:
+        patterns:
+          - "*"
+
   - package-ecosystem: docker
     directory: /
     schedule:

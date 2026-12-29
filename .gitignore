@@ -5,3 +5,4 @@ Taskfile.yml
 
 /specs
 /dist/
+/action/node_modules/

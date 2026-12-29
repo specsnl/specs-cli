@@ -2,6 +2,7 @@
 version: "3"
 
 includes:
+  action: ./taskfiles/Taskfile.action.yml
   dc: ./taskfiles/Taskfile.dc.yml
   demo: ./taskfiles/Taskfile.demo.yml
   docs: ./taskfiles/Taskfile.docs.yml
@@ -20,9 +21,10 @@ silent: true
 tasks:
 
   checkall:
-    desc: Run every check — the tidy check, golangci-lint, hadolint, the Go tests, the goreleaser check, and markdownlint
+    desc: Run every check — the tidy check, golangci-lint, hadolint, the Go tests, the GitHub Action, the goreleaser check, and markdownlint
     summary: |
-      The full local check sequence: tidy:check, lint, lint:docker, test, release:check, md:check.
+      The full local check sequence: tidy:check, lint, lint:docker, test, action:check, release:check,
+      md:check.
 
       Every step reports; none of them writes. Run this before opening a pull request.
     cmds:
@@ -30,6 +32,7 @@ tasks:
       - task: lint
       - task: lint:docker
       - task: test
+      - task: action:check
       - task: release:check
       - task: md:check
 

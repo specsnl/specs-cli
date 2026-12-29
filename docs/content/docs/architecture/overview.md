@@ -23,6 +23,11 @@ weight: 1
 specs-cli/
 ├── main.go                       # main() — XDG init, cmd.Execute()
 ├── go.mod
+├── action.yml                    # the GitHub Action that installs a released specs
+├── action/                       # its JavaScript, on the GitHub Actions toolkit
+│   ├── src/                      # the source
+│   ├── test/                     # the tests, on Node's own test runner
+│   └── dist/index.cjs            # the committed bundle, which is what runs
 ├── docs/
 │   ├── content/                  # the documentation site (Hugo)
 │   ├── demo/                     # VHS tapes — one per documentation GIF
