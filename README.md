@@ -77,6 +77,15 @@ brew install specsnl/tap/specs@rc
 Both casks provide a `specs` command and cannot be installed side by side — `brew uninstall specs`
 before installing `specs@rc`, and the other way round.
 
+In a GitHub Actions workflow, this repository is the action that installs it. The tag picks the
+version, so replace `v1.2.3` with a [release](https://github.com/specsnl/specs-cli/releases) newer than
+`v0.0.20`:
+
+```yaml
+- uses: specsnl/specs-cli@v1.2.3
+- run: specs --version
+```
+
 Or run it from the official image, published for `linux/amd64` and `linux/arm64`:
 
 ```sh

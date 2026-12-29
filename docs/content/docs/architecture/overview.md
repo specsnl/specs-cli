@@ -23,6 +23,7 @@ weight: 1
 specs-cli/
 ├── main.go                       # main() — XDG init, cmd.Execute()
 ├── go.mod
+├── action.yml                    # the GitHub Action that installs a released specs
 ├── docs/
 │   ├── content/                  # the documentation site (Hugo)
 │   ├── demo/                     # VHS tapes — one per documentation GIF

@@ -39,6 +39,42 @@ go install github.com/specsnl/specs-cli@latest
 
 Download a pre-built binary from the [releases page](https://github.com/specsnl/specs-cli/releases).
 
+## GitHub Actions
+
+The repository doubles as an action that installs `specs` on a Linux or macOS runner, `amd64` or
+`arm64`, and adds it to the `PATH`:
+
+```yaml
+steps:
+  - uses: specsnl/specs-cli@v1.2.3
+  - run: specs use specsnl/my-template ./my-project --use-defaults --yes
+```
+
+Replace `v1.2.3` with a [release](https://github.com/specsnl/specs-cli/releases). The action was added
+after `v0.0.20`, so that tag and older ones cannot be used in `uses:`.
+
+The tag you call the action with is also the version it installs, so Dependabot updates both at once.
+Set `version` to install another one:
+
+```yaml
+- uses: specsnl/specs-cli@v1.2.3
+  with:
+    version: v1.3.0-rc.1
+```
+
+| Called with                          | Installs                  |
+|--------------------------------------|---------------------------|
+| `version` set                        | that version              |
+| A release tag, such as `@v1.2.3`     | that release              |
+| Anything else: a commit SHA, `@main` | the latest stable release |
+
+{{< callout type="warning" >}}
+Pinning the action to a commit SHA does not pin `specs`. Set `version` as well.
+{{< /callout >}}
+
+The download is checked against the release's `checksums.txt`. The action needs no token, but it does
+need `bash`, `curl` and `tar`, which a slim job container may lack.
+
 ## Docker
 
 An official image is published to GHCR on every release, for `linux/amd64` and `linux/arm64`:
