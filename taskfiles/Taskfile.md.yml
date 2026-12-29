@@ -21,7 +21,7 @@ tasks:
   fix-tables:
     desc: Align table spacing in Markdown files
     cmds:
-      # dotglob so hidden directories (e.g. .github) are covered too.
+      # git lists the files, so that ignored ones (e.g. node_modules) are left alone.
       - task: :dc:run:node
         vars:
-          SUB_CMD: bash -c "shopt -s globstar dotglob && npx --yes markdown-table-formatter **/*.md"
+          SUB_CMD: bash -c "git ls-files -z --cached --others --exclude-standard '*.md' | xargs -0 npx --yes markdown-table-formatter"
