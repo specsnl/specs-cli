@@ -373,6 +373,27 @@ to a container-only path and mounts it will fail in a way that looks like a miss
 
 ---
 
+## GitHub Action
+
+`action.yml` in the repository root makes the repository itself an action, `specsnl/specs-cli@<tag>`,
+that installs `specs` on a runner. GoReleaser has no part in it: pushing a `v*` tag publishes the
+action together with the binaries. For how to use it, see the
+[installation docs](../content/docs/installation.md#github-actions).
+
+- **The tag is the version.** Without a `version` input the action installs the release of the tag it
+  was called with. Called by SHA, branch or path there is no such tag, and it installs the latest
+  stable release.
+- **It depends on the asset names.** `specs_<os>_<arch>.tar.gz` and `checksums.txt` come from
+  `archives` and `checksum` in `.goreleaser.yml`. Change them there and in `action.yml` together.
+- **It uses the download URLs, not the API**, so it needs no token and has no API rate limit.
+- **The tag exists before its assets do.** Until the `release` job is done, the action fails on a
+  freshly pushed tag.
+
+The `action` job in `ci.yml` runs it from the checkout on every platform a release ships. It installs
+published releases, not the code of the pull request.
+
+---
+
 ## Tagging and Versioning
 
 - Tags follow [Semantic Versioning](https://semver.org/): `vMAJOR.MINOR.PATCH`
@@ -395,8 +416,9 @@ to a container-only path and mounts it will fail in a way that looks like a miss
 | `integration-tests` | `go test -tags=integration -race` on `internal/cmd`                                                   |
 | `dockerfile-lint`   | `task lint:docker`                                                                                    |
 | `image`             | `build-image` with `load` on a native runner per architecture, then `test/image.bats`                 |
+| `action`            | `action.yml` on a native runner per platform: the latest release, a given one and a missing one       |
 
-`task checkall` runs the same checks locally, apart from the builds and the image.
+`task checkall` runs the same checks locally, apart from the builds, the image and the action.
 
 ### Release workflow — `release.yml`
 

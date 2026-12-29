@@ -143,3 +143,46 @@ jobs:
           IMAGE: ${{ steps.build.outputs.image }}
           EXPECTED_VERSION: ci-${{ github.sha }}
         run: bats test/image.bats
+
+  action:
+    name: Action (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - ubuntu-26.04
+          - ubuntu-26.04-arm
+          - macos-26
+          - macos-26-intel
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # Called by path the action has no release tag to follow, so this installs
+      # the latest stable release.
+      - name: Install the latest release
+        uses: ./
+
+      - name: Check that specs is on the PATH
+        run: specs --version
+
+      - name: Install a given version
+        uses: ./
+        with:
+          version: v0.0.19
+
+      - name: Check the installed version
+        run: specs --version | grep -F 0.0.19
+
+      - name: Install a version that does not exist
+        id: missing
+        continue-on-error: true
+        uses: ./
+        with:
+          version: v0.0.0
+
+      - name: Check that the missing version failed
+        env:
+          OUTCOME: ${{ steps.missing.outcome }}
+        run: test "$OUTCOME" = failure

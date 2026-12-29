@@ -1,0 +1,87 @@
+name: Set up Specs CLI
+description: Install the specs CLI and add it to the PATH
+author: specsnl
+
+branding:
+  icon: package
+  color: blue
+
+inputs:
+  version:
+    description: >-
+      The release to install, such as v1.2.3. Defaults to the tag the action is
+      called with, or to the latest stable release when that is not a release tag.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Install specs
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        ACTION_REF: ${{ github.action_ref }}
+      run: |
+        set -euo pipefail
+
+        fail() {
+          echo "::error title=Set up Specs CLI::$1"
+          exit 1
+        }
+
+        release='^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'
+
+        if [[ -n "$VERSION" ]]; then
+          tag="v${VERSION#v}"
+          [[ "$tag" =~ $release ]] || fail "'$VERSION' is not a version such as v1.2.3."
+        elif [[ "$ACTION_REF" =~ $release ]]; then
+          tag="$ACTION_REF"
+        else
+          tag=latest
+        fi
+
+        case "$RUNNER_OS" in
+          Linux) os=linux ;;
+          macOS) os=darwin ;;
+          *) fail "There is no specs release for $RUNNER_OS." ;;
+        esac
+
+        case "$RUNNER_ARCH" in
+          X64) arch=amd64 ;;
+          ARM64) arch=arm64 ;;
+          *) fail "There is no specs release for $RUNNER_ARCH." ;;
+        esac
+
+        releases=https://github.com/specsnl/specs-cli/releases
+        if [[ "$tag" == latest ]]; then
+          url="$releases/latest/download"
+        else
+          url="$releases/download/$tag"
+        fi
+
+        archive="specs_${os}_${arch}.tar.gz"
+        dir="$(mktemp -d "$RUNNER_TEMP/specs-cli.XXXXXX")"
+        cd "$dir"
+
+        # The curl of macOS exits 0 on a 404 when --retry is set, so the file has
+        # to be there too.
+        for file in "$archive" checksums.txt; do
+          curl -fsSL --retry 3 -o "$file" "$url/$file" && [[ -s "$file" ]] ||
+            fail "Could not download $url/$file."
+        done
+
+        # macOS has shasum, a slim Linux container only sha256sum.
+        if command -v sha256sum >/dev/null; then
+          sha256=(sha256sum)
+        else
+          sha256=(shasum -a 256)
+        fi
+        grep " $archive\$" checksums.txt | "${sha256[@]}" -c - ||
+          fail "The checksum of $archive does not match checksums.txt."
+
+        mkdir bin
+        tar -xzf "$archive" -C bin specs
+        echo "$dir/bin" >> "$GITHUB_PATH"
+
+        bin/specs --version
