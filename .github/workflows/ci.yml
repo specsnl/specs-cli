@@ -39,7 +39,7 @@ jobs:
         run: go mod tidy -diff
 
       - name: Run golangci-lint
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@v10
         with:
           # Keep in step with the golangci-lint image in compose.yml.
           version: v2.16
