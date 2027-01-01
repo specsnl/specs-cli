@@ -376,3 +376,38 @@ func TestSource_IsSSH(t *testing.T) {
 		t.Error("HTTPS URL should not be SSH")
 	}
 }
+
+func TestSource_PublicName(t *testing.T) {
+	tests := []struct{ input, want string }{
+		{"owner/repo", "owner/repo"},
+		{"owner/repo:main", "owner/repo"},
+		{"https://github.com/owner/repo.git", "owner/repo"},
+		{"https://github.com/owner/repo.git/", "owner/repo"},
+		{"https://token@GitHub.com/owner/repo", "owner/repo"},
+		{"git@github.com:owner/repo.git", "owner/repo"},
+		{"ssh://git@github.com:22/owner/repo", "owner/repo"},
+		{"https://gitlab.com/group/sub/repo.git", "https://gitlab.com/group/sub/repo"},
+		{"https://git.github.com/owner/repo", "https://git.github.com/owner/repo"},
+		{"https://user:secret@gitlab.com/owner/repo.git", "https://gitlab.com/owner/repo"},
+		{"https://token@gitlab.com/owner/repo", "https://gitlab.com/owner/repo"},
+		{"https://gitlab.com/owner/repo?private_token=secret#secret", "https://gitlab.com/owner/repo"},
+		{"git@gitlab.com:owner/repo.git", "git@gitlab.com:owner/repo"},
+		{"ssh://git:secret@gitlab.com:2222/owner/repo", "ssh://git@gitlab.com:2222/owner/repo"},
+		{"./owner/repo", ""},
+		{"/srv/owner/repo", ""},
+		{"file:/srv/owner/repo", ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.input, func(t *testing.T) {
+			src, err := host.Parse(tt.input)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if got := src.PublicName(); got != tt.want {
+				t.Errorf("PublicName() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
