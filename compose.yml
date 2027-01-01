@@ -74,7 +74,7 @@ services:
     user: ${FIXUID:-1000}:${FIXGID:-1000}
     # Latest version: https://github.com/gohugoio/hugo/pkgs/container/hugo
     # Keep in step with hugo-version in .github/workflows/docs.yml.
-    image: ghcr.io/gohugoio/hugo:v0.173.1
+    image: ghcr.io/gohugoio/hugo:v0.174.0
     working_dir: /src/docs
     environment:
       GOCACHE: /cache/go-build
@@ -170,7 +170,7 @@ services:
     profiles: ["lint"]
     user: ${FIXUID:-1000}:${FIXGID:-1000}
     # Latest version: https://hub.docker.com/r/hadolint/hadolint/tags
-    image: hadolint/hadolint:v2.17.0
+    image: hadolint/hadolint:v2.18.0
     working_dir: /src
     volumes:
       - .:/src
