@@ -127,11 +127,12 @@ func (a *App) executeTemplate(templateRoot, targetDir string, opts executeOpts) 
 			return err
 		}
 
-		for k := range fileVals {
+		for k, v := range fileVals {
 			if specs.IsReservedName(k) {
 				return fmt.Errorf("%w: %q (from --values)", specs.ErrReservedVariableName, k)
 			}
 
+			fileVals[k] = values.RestoreInts(v, tmpl.Context[k])
 			provided[k] = true
 			finalSource[k] = "values_file"
 		}
