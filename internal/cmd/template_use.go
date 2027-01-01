@@ -110,6 +110,9 @@ func (a *App) executeTemplate(templateRoot, targetDir string, opts executeOpts) 
 	}
 
 	ctx := maps.Clone(tmpl.Context)
+	// Only the schema's own selects: a list given by --values, merged in below, is kept as given.
+	resolveSelectDefaults(ctx)
+
 	// provided marks the keys the user gave a value for: by --values, --arg or a prompt
 	// answer. Referenced defaults are rendered again from these, never over them.
 	provided := make(map[string]bool)
@@ -160,8 +163,6 @@ func (a *App) executeTemplate(templateRoot, targetDir string, opts executeOpts) 
 			return err
 		}
 	} else {
-		resolveSelectDefaults(ctx)
-
 		for k := range tmpl.Referenced {
 			if !provided[k] {
 				finalSource[k] = "default"
@@ -760,8 +761,8 @@ func sortedKeys[V any](m map[string]V) []string {
 	return keys
 }
 
-// resolveSelectDefaults replaces any []any value in ctx with its first string element.
-// This mirrors what runPromptPass does for select fields when --use-defaults skips prompting.
+// resolveSelectDefaults replaces any []any value in ctx with its first string element,
+// the option runPromptPass preselects: a select that is never asked for has that value.
 func resolveSelectDefaults(ctx map[string]any) {
 	for k, v := range ctx {
 		if arr, ok := v.([]any); ok {

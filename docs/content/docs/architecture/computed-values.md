@@ -78,7 +78,8 @@ Rules:
 flowchart TD
     A[load project.yml] --> B["strip computed: and hooks: sections from user input map"]
     B --> C["resolve referenced defaults\n(topological sort on template expressions in string defaults)"]
-    C --> D[merge --values file overrides]
+    C --> C2["selects take their first option"]
+    C2 --> D[merge --values file overrides]
     D --> E[merge --arg flag overrides]
     E --> F["iterative prompting via huh\n(unreferenced variables skipped entirely;\nreferenced defaults rendered again before each pass)"]
     F --> F2["render referenced defaults not given again\nagainst the final inputs"]
