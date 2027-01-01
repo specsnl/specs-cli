@@ -129,6 +129,33 @@ merged into the render context in `Execute`, so templates can read them under th
 e.g. `{{ .__specs__version }}` or `{{ .__delimiters.left }}`. `Validate` also treats these keys
 as defined, so referencing one is never flagged as an unknown variable.
 
+#### `__values` and `__template`
+
+`Template.renderContext` adds two names of its own to the render context, next to the reserved
+config values: `__values`, the project file's variables picked from the final `Template.Context`,
+and `__template`, the `Template.Origin` the cmd layer sets. They are not in
+`specs.ReservedConfigKeys`, which lists the keys a project file may set, so `CheckReservedNames`,
+`--values` and `--arg` refuse both.
+
+| Command                   | `Origin` comes from                                                                                |
+|---------------------------|----------------------------------------------------------------------------------------------------|
+| `specs use`               | `git.Describe` on the clone or the local directory; a `__metadata.json` among the files is ignored |
+| `specs template use`      | `__metadata.json`                                                                                  |
+| `specs template validate` | Nothing: every field is empty                                                                      |
+
+`host.Source.PublicName` turns the source into `repository`: `owner/repo` for GitHub, otherwise the
+clone URL without its password, query and, except for SSH, user name. It is empty for a local source,
+and a stored repository that does not parse is left out, so neither a path nor a credential reaches
+the generated project.
+
+Both names exist only while rendering, so a condition that reads a `__` name cannot be evaluated
+before prompting. The analyser treats it like any condition it does not recognise: the variables
+inside are prompted for as if it was not there.
+
+Values from a JSON file are decoded as `float64`, which renders `1000000` as `1e+06` and cannot be
+compared with an integer. `values.RestoreInts` turns whole numbers back into integers where the
+schema default is one, so rendering again from a recorded `__values` gives the same project.
+
 With `[[ ]]` delimiters configured, `{{ }}` in your files passes through unchanged:
 
 ```yaml

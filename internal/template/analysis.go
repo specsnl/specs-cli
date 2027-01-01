@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	texttemplate "text/template"
 	"text/template/parse"
@@ -142,7 +143,7 @@ func walkNode(
 		walkNode(n.Pipe, gate, funcMap, conds, always)
 
 		innerCond, ok := parsePipeCond(n.Pipe)
-		if ok {
+		if ok && !readsReserved(innerCond) {
 			thenGate := andGates(gate, innerCond)
 			elseGate := andGates(gate, condNot{innerCond})
 
@@ -212,6 +213,14 @@ func walkNode(
 			walkNode(n.ElseList, gate, funcMap, conds, always)
 		}
 	}
+}
+
+// readsReserved reports whether cond uses a reserved name such as __template. Those
+// are only known while rendering, so the prompts cannot evaluate the condition.
+func readsReserved(cond Cond) bool {
+	return slices.ContainsFunc(cond.Keys(), func(key string) bool {
+		return strings.HasPrefix(key, specs.ReservedKeyPrefix)
+	})
 }
 
 // andGates combines an outer gate with an inner condition into a conjunction.

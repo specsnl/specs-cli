@@ -63,6 +63,9 @@ A value that does not fit — `--arg AddE2E=nope`, `--arg Port=many`, an option 
 list — is an error that names the argument, instead of a string that a template would read as
 `true`. A `--values` file needs none of this: JSON and YAML keep their own types.
 
+A template can record the values a project was generated with, in a form `--values` accepts. See
+[Recording the values and the origin](/docs/template-structure/#recording-the-values-and-the-origin).
+
 ## Running without a terminal
 
 A prompt needs someone to answer it. When stdin is not a terminal — a CI job, a cron entry, or

@@ -81,6 +81,9 @@ func (t *Template) Validate() ([]ValidationIssue, error) {
 		allDefined[k] = true
 	}
 
+	allDefined[specs.TemplateValuesKey] = true
+	allDefined[specs.TemplateOriginKey] = true
+
 	type issueKey struct {
 		kind       error
 		name, file string

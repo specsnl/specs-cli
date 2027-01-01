@@ -42,6 +42,12 @@ const (
 	//	__specs__version: ^0.1.0
 	ProjectSpecsVersionKey = "__specs__version"
 
+	// TemplateValuesKey and TemplateOriginKey are the read-only variables specs adds
+	// when it renders template/. No project file, --values or --arg may set them, so
+	// they are not in ReservedConfigKeys.
+	TemplateValuesKey = "__values"
+	TemplateOriginKey = "__template"
+
 	// ReservedKeyPrefix marks project.yaml keys that carry specs configuration rather
 	// than user variables. The whole namespace is reserved so future configuration keys
 	// can be added without clashing with existing template variables; templates may not

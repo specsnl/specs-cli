@@ -34,6 +34,8 @@ type executeOpts struct {
 	allowHooks      bool // override safe-mode hook suppression
 	yes             bool // skip interactive confirmation for remote hook execution
 	remote          bool // set programmatically when source is a remote repository
+	// origin is where an unregistered template comes from; nil reads it from the metadata.
+	origin *pkgtemplate.Origin
 	// renderErrorHint tells the user how to see every render error; empty prints nothing.
 	renderErrorHint string
 }
@@ -97,6 +99,12 @@ func (a *App) executeTemplate(templateRoot, targetDir string, opts executeOpts) 
 	tmpl, err := pkgtemplate.Get(templateRoot, cfg)
 	if err != nil {
 		return err
+	}
+
+	if opts.origin != nil {
+		tmpl.Origin = *opts.origin
+	} else {
+		tmpl.Origin = registeredOrigin(meta)
 	}
 
 	rawConfig, err := pkgtemplate.LoadProjectFile(templateRoot)

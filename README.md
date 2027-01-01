@@ -52,6 +52,9 @@ What it does, in one list:
   `--arg AddE2E=false` turns a boolean off. A default that references another variable
   (`"The {{ .projectName }} package."`) follows that variable's final value, from `--arg`,
   `--values` or an earlier answer.
+- **Records how a project was made.** `{{ .__values }}` holds every variable with its final value and
+  `{{ .__template }}` the repository, commit and version of the template, so a template can write
+  them to a file, and `--values` can render the project again.
 - **Keeps templates current.** `template list` reports each one's status — remote templates against
   their git remote, saved ones against their source directory — and `template upgrade` applies it.
 - **Scripts cleanly.** stdout carries the answer, stderr the narration, so `2>/dev/null` leaves
