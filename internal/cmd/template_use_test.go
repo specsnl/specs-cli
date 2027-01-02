@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -582,6 +583,127 @@ func TestTemplateUse_UseDefaults_SelectArgOverride(t *testing.T) {
 
 	if string(got) != "selected two" {
 		t.Errorf("got %q, want %q", string(got), "selected two")
+	}
+}
+
+// A select that is never asked for has its first option as its value, whether its
+// condition is false (Tracker) or no file refers to it (License).
+func TestTemplateUse_UnpromptedSelect(t *testing.T) {
+	const project = `Name: acme
+UseLinear: false
+Tracker: [github, linear]
+License: [MIT, GPL]
+Summary: "tracked in {{ .Tracker }}"
+computed:
+  TrackerUrl: "https://{{ .Tracker }}.example"
+hooks:
+  post-use:
+    - echo "$SPECS_TRACKER $SPECS_LICENSE" > hook.txt
+`
+
+	given := []string{"--arg", "Name=acme", "--arg", "UseLinear=false"}
+
+	tests := []struct {
+		name     string
+		args     []string
+		values   string
+		wantHook string
+		wantJSON map[string]any
+	}{
+		{
+			name:     "not prompted",
+			args:     given,
+			wantHook: "github MIT",
+			wantJSON: map[string]any{"Tracker": "github", "License": "MIT", "Summary": "tracked in github"},
+		},
+		{
+			name:     "--use-defaults",
+			args:     []string{"--use-defaults"},
+			wantHook: "github MIT",
+			wantJSON: map[string]any{"Tracker": "github", "License": "MIT", "Summary": "tracked in github"},
+		},
+		{
+			name:     "--arg wins",
+			args:     append([]string{"--arg", "Tracker=linear"}, given...),
+			wantHook: "linear MIT",
+			wantJSON: map[string]any{"Tracker": "linear", "License": "MIT", "Summary": "tracked in linear"},
+		},
+		{
+			name:     "--values wins",
+			args:     given,
+			values:   `{"Tracker":"linear","License":"GPL"}`,
+			wantHook: "linear GPL",
+			wantJSON: map[string]any{"Tracker": "linear", "License": "GPL", "Summary": "tracked in linear"},
+		},
+		{
+			name:     "a list from --values is kept",
+			args:     given,
+			values:   `{"Extra":["a","b"]}`,
+			wantHook: "github MIT",
+			wantJSON: map[string]any{"Tracker": "github", "Extra": []any{"a", "b"}},
+		},
+		{
+			name:     "a list from --values is kept with --use-defaults",
+			args:     []string{"--use-defaults"},
+			values:   `{"Extra":["a","b"]}`,
+			wantHook: "github MIT",
+			wantJSON: map[string]any{"Tracker": "github", "Extra": []any{"a", "b"}},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			withTempRegistry(t)
+
+			src := makeValidateTemplate(t, project, map[string]string{
+				"README.md":   "{{ .Name }}{{ if .UseLinear }}{{ .Tracker }}{{ end }}",
+				"values.json": "{{ . | toJson }}",
+				"url.txt":     "{{ .TrackerUrl }}",
+			})
+			target := t.TempDir()
+			args := tt.args
+
+			if tt.values != "" {
+				file := filepath.Join(t.TempDir(), "values.json")
+				if err := os.WriteFile(file, []byte(tt.values), 0644); err != nil {
+					t.Fatal(err)
+				}
+
+				args = append([]string{"--values", file}, args...)
+			}
+
+			if err := saveAndUse(t, src, "tpl", target, args...); err != nil {
+				t.Fatalf("template use: %v", err)
+			}
+
+			read := func(name string) string {
+				data, err := os.ReadFile(filepath.Join(target, name))
+				if err != nil {
+					t.Fatal(err)
+				}
+
+				return strings.TrimSpace(string(data))
+			}
+
+			var got map[string]any
+			if err := json.Unmarshal([]byte(read("values.json")), &got); err != nil {
+				t.Fatal(err)
+			}
+
+			for k, want := range tt.wantJSON {
+				if !reflect.DeepEqual(got[k], want) {
+					t.Errorf("%s = %v, want %v", k, got[k], want)
+				}
+			}
+
+			if got := read("hook.txt"); got != tt.wantHook {
+				t.Errorf("hook saw %q, want %q", got, tt.wantHook)
+			}
+
+			if got, want := read("url.txt"), fmt.Sprintf("https://%s.example", tt.wantJSON["Tracker"]); got != want {
+				t.Errorf("computed value = %q, want %q", got, want)
+			}
+		})
 	}
 }
 

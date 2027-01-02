@@ -170,6 +170,8 @@ func promptTemplate(t *testing.T, project, content string, p prompter, given map
 	}
 
 	ctx := maps.Clone(tmpl.Context)
+	resolveSelectDefaults(ctx)
+
 	provided := make(map[string]bool)
 
 	for k, v := range given {
@@ -253,6 +255,39 @@ func TestPromptContext_ReferencedDefaultPrefilledFromArg(t *testing.T) {
 
 	if !slices.EqualFunc(passes, want, maps.Equal) {
 		t.Errorf("prompt passes = %v, want %v", passes, want)
+	}
+}
+
+func TestPromptContext_SelectIsAskedWithItsFirstOption(t *testing.T) {
+	const (
+		project = "UseLinear: false\nTracker: [github, linear]\n"
+		content = "{{ if .UseLinear }}{{ .Tracker }}{{ end }}"
+	)
+
+	tests := []struct {
+		name      string
+		useLinear bool
+		want      []promptPass
+	}{
+		{"condition met", true, []promptPass{{"Tracker": "github"}}},
+		{"condition not met", false, nil},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var passes []promptPass
+
+			ctx := promptTemplate(t, project, content,
+				answerPrompts(nil, &passes), map[string]any{"UseLinear": tt.useLinear})
+
+			if !slices.EqualFunc(passes, tt.want, maps.Equal) {
+				t.Errorf("prompt passes = %v, want %v", passes, tt.want)
+			}
+
+			if ctx["Tracker"] != "github" {
+				t.Errorf("Tracker = %v, want the first option", ctx["Tracker"])
+			}
+		})
 	}
 }
 

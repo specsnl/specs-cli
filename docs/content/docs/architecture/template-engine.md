@@ -503,8 +503,12 @@ This repeats until no more variables can be resolved. A variable whose default i
 `"The {{ .Name }} package."` is therefore asked in a pass after `Name`, pre-filled from the answer.
 Only the pre-fill follows: what the user types into the field is kept. After the last pass, the
 referenced defaults that were not given are rendered once more, so one that is never prompted
-follows the final values as well. With `--use-defaults` this happens straight after the selects
-take their first option.
+follows the final values as well. With `--use-defaults` that is the only time they are rendered.
+
+The schema holds a select as its list of options. `executeTemplate` replaces each list by its first
+option (`resolveSelectDefaults`) before `--values` and `--arg` are merged, so a select that is never
+prompted has a single value, and a list given by `--values` is kept. `runPromptPass` still takes the
+options from the schema.
 
 Variables that appear nowhere in the template files or computed expressions are skipped
 entirely — they are never prompted regardless of their presence in `project.yml`.
