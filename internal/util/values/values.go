@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"math"
 	"os"
 	"path/filepath"
 	"slices"
@@ -92,6 +93,37 @@ func Convert(key, value string, def any) (any, error) {
 	}
 
 	return value, nil
+}
+
+// RestoreInts turns the whole numbers in v, a value from a values file, back into ints
+// where the variable's schema default def has one. JSON has a single number type, so they
+// are decoded as float64, which renders 1000000 as 1e+06 and cannot be compared with an
+// integer in a template.
+func RestoreInts(v, def any) any {
+	switch d := def.(type) {
+	case int:
+		const maxExact = 1 << 53 // float64 holds every integer up to here
+
+		if f, ok := v.(float64); ok && f == math.Trunc(f) && math.Abs(f) <= maxExact {
+			return int(f)
+		}
+
+	case []any:
+		if list, ok := v.([]any); ok {
+			for i := range min(len(list), len(d)) {
+				list[i] = RestoreInts(list[i], d[i])
+			}
+		}
+
+	case map[string]any:
+		if m, ok := v.(map[string]any); ok {
+			for k := range m {
+				m[k] = RestoreInts(m[k], d[k])
+			}
+		}
+	}
+
+	return v
 }
 
 // Merge applies overrides on top of base, returning a new map.

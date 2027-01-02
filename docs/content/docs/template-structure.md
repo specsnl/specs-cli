@@ -83,6 +83,47 @@ Even though they are reserved, the recognised keys' values are made available to
 under their original name, so you can reference them directly — for example
 `{{ .__specs__version }}` or `{{ .__delimiters.left }}`.
 
+## Recording the values and the origin
+
+Two read-only variables tell a template what it is rendered with and where it comes from. They are
+available in the files and file names under `template/`, not in computed values, referenced defaults
+or hooks:
+
+| Variable                       | Value                                                                                                                                              |
+|--------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
+| `{{ .__values }}`              | Every variable of the project file with its final value. No computed values, no `__` keys and no extra keys from a `--values` file                 |
+| `{{ .__template.repository }}` | `owner/repo` for GitHub, otherwise the URL without credentials. Empty for a local directory and a saved template, so a local path is never exposed |
+| `{{ .__template.commit }}`     | The full commit id, also with uncommitted changes. Empty without a git repository                                                                  |
+| `{{ .__template.version }}`    | The version as `git describe` gives it, e.g. `1.1.5` or `1.1.5-3-g1ed1dfb-dirty`. Empty when the commit is                                         |
+
+Together they make a record of how a project was generated. It is the same file in every template,
+and a variable added to the project file later shows up by itself:
+
+```text
+{
+  "template": {{ .__template.repository | toJson }},
+  "commit": {{ .__template.commit | toJson }},
+  "version": {{ .__template.version | toJson }},
+  "values": {{ .__values | toPrettyJson }}
+}
+```
+
+Save the `values` object to a file of its own to render the project again as it was:
+
+```console
+specs use owner/repo:1.1.5 ./out --use-defaults --values values.json
+```
+
+- The record holds every answer, so don't add it to a template that asks for a secret.
+- A `-dirty` version means the template had uncommitted changes: the commit alone does not say
+  exactly what was rendered.
+- Using these variables does not change which variables are prompted for. A variable that is only
+  used through `__values` is not asked for and has its default.
+- Use `__values` rather than `{{ . | toJson }}`, which also holds computed values and `__` names and
+  is refused by `--values`.
+- Older versions of `specs` fail on these variables as unknown. Set `__specs__version` to the first
+  release that has them: `__specs__version: ">= 0.0.22"`.
+
 ## File permissions
 
 File permission bits are always preserved from template source to output. A script

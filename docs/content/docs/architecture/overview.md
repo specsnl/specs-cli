@@ -38,6 +38,7 @@ specs-cli/
     │   ├── root.go
     │   ├── app.go                # App struct, shared dependencies
     │   ├── use.go                # specs use <source> <target-dir>
+    │   ├── origin.go             # the Origin of a source or a registered template
     │   ├── template.go           # specs template subcommand group
     │   ├── template_download.go
     │   ├── template_save.go
@@ -60,13 +61,14 @@ specs-cli/
     │   ├── specsregistry.go      # custom Sprout registry (hostname, password, etc.)
     │   ├── analysis.go           # AST-based conditional variable analysis
     │   ├── cond.go               # Cond interface and implementations
+    │   ├── origin.go             # Origin — repository, commit and version, exposed as __template
     │   ├── metadata.go           # Metadata struct, JSONTime, LoadMetadata(), SaveMetadata()
     │   ├── status.go             # TemplateStatus — status caching (stale + version + local/remote)
     │   └── validate.go           # template validation helpers
     ├── hooks/                    # hook execution
     │   └── hooks.go              # Load(), Run(), context → env vars
     ├── host/                     # source URL parsing
-    │   └── source.go             # owner/repo, HTTPS URL, SSH URL, local path
+    │   └── source.go             # owner/repo, HTTPS URL, SSH URL, local path; PublicName()
     └── util/
         ├── exit/                 # exit codes
         ├── git/                  # go-git wrapper, SSH auth, remote check

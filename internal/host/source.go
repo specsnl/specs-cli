@@ -34,6 +34,64 @@ func (s *Source) IsSSH() bool {
 		(strings.Contains(s.CloneURL, "@") && strings.Contains(s.CloneURL, ":"))
 }
 
+// PublicName returns a name for a remote source that is safe to write into a generated
+// project: owner/repo for GitHub, otherwise the clone URL without credentials. It is
+// empty for a local source, so that a path is never exposed.
+//
+// An SSH URL keeps its user name, which is part of the address, but not a password.
+func (s *Source) PublicName() string {
+	if s.IsLocal() {
+		return ""
+	}
+
+	if isScpStyle(s.CloneURL) {
+		address, path, _ := strings.Cut(s.CloneURL, ":")
+		_, hostname, _ := strings.Cut(address, "@")
+
+		if name, ok := gitHubName(hostname, path); ok {
+			return name
+		}
+
+		return trimRepoSuffix(s.CloneURL)
+	}
+
+	u, err := url.Parse(s.CloneURL)
+	if err != nil {
+		return ""
+	}
+
+	if name, ok := gitHubName(u.Hostname(), u.Path); ok {
+		return name
+	}
+
+	if u.Scheme == "ssh" && u.User != nil {
+		u.User = url.User(u.User.Username())
+	} else {
+		u.User = nil
+	}
+
+	// A query can carry an access token.
+	u.RawQuery, u.ForceQuery = "", false
+	u.Fragment, u.RawFragment = "", ""
+
+	return trimRepoSuffix(u.String())
+}
+
+// gitHubName returns owner/repo when hostname and path name a repository on GitHub.
+func gitHubName(hostname, path string) (string, bool) {
+	name := trimRepoSuffix(strings.TrimPrefix(path, "/"))
+
+	if !strings.EqualFold(hostname, "github.com") || strings.Count(name, "/") != 1 {
+		return "", false
+	}
+
+	return name, true
+}
+
+func trimRepoSuffix(s string) string {
+	return strings.TrimSuffix(strings.TrimRight(s, "/"), ".git")
+}
+
 // Parse parses a source string into a Source.
 //
 // GitHub is the default host, so a bare owner/repo needs no prefix. Any other

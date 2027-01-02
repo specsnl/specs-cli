@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -183,6 +184,31 @@ func TestConvert_Invalid(t *testing.T) {
 
 			if !strings.Contains(err.Error(), "Key="+tt.value) {
 				t.Errorf("error %q does not name the argument", err)
+			}
+		})
+	}
+}
+
+func TestRestoreInts(t *testing.T) {
+	tests := []struct {
+		name   string
+		v, def any
+		want   any
+	}{
+		{"whole number for an int", 1e6, 3306, 1000000},
+		{"fraction for an int", 1.5, 3306, 1.5},
+		{"too large to be exact", 1e300, 3306, 1e300},
+		{"whole number for a float", 2.0, 1.5, 2.0},
+		{"string for an int", "5", 3306, "5"},
+		{"not in the schema", 2.0, nil, 2.0},
+		{"list", []any{1.0, 2.0, 3.0}, []any{1, 1.5}, []any{1, 2.0, 3.0}},
+		{"mapping", map[string]any{"A": 1.0, "B": 1.0}, map[string]any{"A": 2}, map[string]any{"A": 1, "B": 1.0}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := values.RestoreInts(tt.v, tt.def); !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("got %#v, want %#v", got, tt.want)
 			}
 		})
 	}

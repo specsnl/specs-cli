@@ -73,6 +73,7 @@ func runUse(app *App, rawSource, targetDir string, opts executeOpts) error {
 		app.warnSkippedLinks(skipped)
 
 		templateRoot = tmp
+		opts.origin = sourceOrigin(src, src.LocalPath)
 		opts.renderErrorHint = validateHint(src.LocalPath)
 	} else {
 		app.Output.Info("cloning %s…", src.CloneURL)
@@ -87,6 +88,7 @@ func runUse(app *App, rawSource, targetDir string, opts executeOpts) error {
 		}
 
 		templateRoot = cloneDir
+		opts.origin = sourceOrigin(src, cloneDir)
 		opts.remote = true
 		opts.renderErrorHint = remoteValidateHint(src)
 	}

@@ -104,9 +104,11 @@ type Template struct {
 	Referenced   map[string]bool     // schema variables referenced in template files or computed expressions
 	Reserved     map[string]any      // recognised reserved config values (e.g. __delimiters), exposed to templates during rendering
 	Metadata     *Metadata           // nil if __metadata.json is absent
+	Origin       Origin              // exposed to templates as __template; set by the caller
 	Warnings     []RenderWarning     // non-fatal render issues collected during Execute
 	LinkWarnings []*osutil.LinkError // symlinks Execute skipped or removed from the output
 	PathWarnings []*PathError        // files and directories Execute skipped because their rendered path escapes
+	variables    []string            // names of the project file's variables, exposed to templates as __values
 	cfg          Config
 	funcMap      texttemplate.FuncMap
 	verbatim     *VerbatimRules
@@ -194,6 +196,7 @@ func Get(templateRoot string, cfg Config) (*Template, error) {
 		Referenced:   referenced,
 		Reserved:     reserved,
 		Metadata:     meta,
+		variables:    slices.Collect(maps.Keys(userCtx)),
 		cfg:          cfg,
 		funcMap:      funcMap,
 		verbatim:     verbatim,
@@ -232,22 +235,33 @@ func checkSpecsVersion(templateRoot, cliVersion string) error {
 	return nil
 }
 
+// renderContext returns Context plus the reserved names templates can read: the
+// recognised config values, __values and __template. They are kept out of Context so
+// they are never prompted for or flagged as unused, and cannot collide with a user or
+// computed value: CheckReservedNames forbids those names.
+func (t *Template) renderContext() map[string]any {
+	values := make(map[string]any, len(t.variables))
+
+	for _, k := range t.variables {
+		if v, ok := t.Context[k]; ok {
+			values[k] = v
+		}
+	}
+
+	ctx := make(map[string]any, len(t.Context)+len(t.Reserved)+2)
+	maps.Copy(ctx, t.Context)
+	maps.Copy(ctx, t.Reserved)
+	ctx[specs.TemplateValuesKey] = values
+	ctx[specs.TemplateOriginKey] = t.Origin.values()
+
+	return ctx
+}
+
 // Execute renders the template/ subdirectory into targetDir, which must already exist.
 // Context must already contain all resolved values (user inputs and computed); call
 // ApplyComputed before Execute when ComputedDefs are present.
 func (t *Template) Execute(targetDir string) error {
-	ctx := t.Context
-	// Expose recognised reserved config values (e.g. __delimiters, __specs__version) to
-	// templates. They are kept out of Context so they are never prompted for or flagged as
-	// unused, so merge them into a copy of the render context here. User/computed values can
-	// never collide with these keys — CheckReservedNames forbids user __ keys.
-	if len(t.Reserved) > 0 {
-		merged := make(map[string]any, len(ctx)+len(t.Reserved))
-		maps.Copy(merged, ctx)
-		maps.Copy(merged, t.Reserved)
-		ctx = merged
-	}
-
+	ctx := t.renderContext()
 	srcRoot := filepath.Join(t.Root, specs.TemplateDirFile)
 
 	slog.Debug("starting template execution", "template", t.Root, "dest", targetDir)
