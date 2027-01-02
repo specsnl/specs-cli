@@ -122,7 +122,7 @@ specs use owner/repo:1.1.5 ./out --use-defaults --values values.json
 - Use `__values` rather than `{{ . | toJson }}`, which also holds computed values and `__` names and
   is refused by `--values`.
 - Older versions of `specs` fail on these variables as unknown. Set `__specs__version` to the first
-  release that has them: `__specs__version: ">= 0.0.22"`.
+  release that has them: `__specs__version: ">= 0.1.0"`.
 
 ## File permissions
 

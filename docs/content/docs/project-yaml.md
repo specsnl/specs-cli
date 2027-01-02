@@ -67,7 +67,7 @@ The value is any valid [Masterminds/semver](https://github.com/Masterminds/semve
 
 A development build (version `dev`, the default when building from source) skips the check so contributors are never locked out. The key is reserved and never exposed as a template variable. `specs template save` intentionally does **not** run the check — you can save a newer template on an older CLI for later use.
 
-A template that uses [`__values` or `__template`](/docs/template-structure/#recording-the-values-and-the-origin) needs `__specs__version: ">= 0.0.22"`, the first release that has them.
+A template that uses [`__values` or `__template`](/docs/template-structure/#recording-the-values-and-the-origin) needs `__specs__version: ">= 0.1.0"`, the first release that has them.
 
 ## Computed values
 
